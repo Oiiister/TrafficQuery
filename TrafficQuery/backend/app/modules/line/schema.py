@@ -17,6 +17,9 @@ class LineOut(BaseModel):
     last_time: time | None = None
     status: int = 1
     station_count: int = 0
+    # 上行首末站，前端用「起点 ⇄ 终点」展示线路走向
+    start_station: str | None = None
+    end_station: str | None = None
     preview: list[str] = []
 
 

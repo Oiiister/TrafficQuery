@@ -13,7 +13,11 @@
         <div class="line-head-info">
           <div class="line-title">
             <span class="name">{{ line.line_name }}</span>
-            <el-tag :color="line.color || '#1677ff'" effect="dark" style="border: none">
+            <el-tag
+              :color="line.color || '#1677ff'"
+              effect="dark"
+              :style="{ border: 'none', color: tagTextColor(line.color) }"
+            >
               {{ line.station_count }} 站
             </el-tag>
             <el-tag v-if="line.status !== 1" type="info" effect="plain">停运</el-tag>
@@ -29,28 +33,25 @@
         <div class="station-card card">
           <div class="card-title">站点序列（上行）</div>
           <el-empty v-if="stations.length === 0" description="暂无站点数据" />
-          <el-timeline v-else class="timeline">
-            <el-timeline-item
+          <ul v-else class="station-list">
+            <li
               v-for="station in stations"
               :key="station.station_id"
-              :timestamp="'第 ' + station.seq + ' 站'"
-              placement="top"
-              :color="line.color || '#1677ff'"
+              class="station-item"
             >
-              <div class="station-row">
-                <span class="station-name">{{ station.station_name }}</span>
-                <el-tag
-                  v-for="name in station.transfer_lines"
-                  :key="name"
-                  size="small"
-                  type="warning"
-                  effect="plain"
-                >
-                  换乘 {{ name }}
-                </el-tag>
-              </div>
-            </el-timeline-item>
-          </el-timeline>
+              <span class="station-dot" :style="{ background: line.color || '#1677ff' }"></span>
+              <span class="station-name">{{ station.station_name }}</span>
+              <el-tag
+                v-for="name in station.transfer_lines"
+                :key="name"
+                size="small"
+                type="warning"
+                effect="plain"
+              >
+                换乘 {{ name }}
+              </el-tag>
+            </li>
+          </ul>
         </div>
 
         <div class="side-card card">
@@ -84,6 +85,16 @@ const loading = ref(false)
 const transferCount = computed(
   () => stations.value.filter((s) => s.transfer_lines && s.transfer_lines.length > 0).length
 )
+
+// 浅色线路（如 11 号线黄）上白字看不清，按亮度自动选字色
+function tagTextColor(color) {
+  const hex = String(color || '').replace('#', '')
+  if (hex.length !== 6) return '#fff'
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? '#1f2937' : '#fff'
+}
 
 function hhmm(value) {
   return value ? String(value).slice(0, 5) : '—'
@@ -121,8 +132,44 @@ function collect() {
 .detail-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .station-card, .side-card { padding: 22px; }
 .card-title { font-weight: 700; margin-bottom: 18px; }
-.timeline { padding-left: 4px; max-height: 620px; overflow-y: auto; }
-.station-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.station-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  max-height: 620px;
+  overflow-y: auto;
+}
+.station-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 0 11px 24px;
+  font-size: 14px;
+}
+/* 圆点之间的竖线 */
+.station-item::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #e5e7eb;
+}
+.station-item:first-child::before { top: 50%; }
+.station-item:last-child::before { bottom: 50%; }
+/* 圆点垂直居中，站名在圆点正右侧 */
+.station-dot {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
 .station-name { font-size: 14px; }
 .info-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; color: var(--muted); }
 .info-row strong { color: var(--text); }

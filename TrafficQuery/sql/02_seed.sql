@@ -16,7 +16,7 @@ USE traffic_query;
 
 -- ############ STEP 1 · 重置站序 ############
 -- 要清理的线路号从各线路文件里自动提取，新增线路时无需改本脚本。
-DELETE FROM line_station WHERE line_id IN (2, 8);
+DELETE FROM line_station WHERE line_id IN (2, 4, 8, 11);
 ALTER TABLE line_station AUTO_INCREMENT = 1;
 
 -- ############ STEP 2 · line_02.sql（sql/seed/line_02.sql） ############
@@ -29,7 +29,7 @@ ALTER TABLE line_station AUTO_INCREMENT = 1;
 
 -- ---------- [线路] upsert（不删除 favorite 收藏） ----------
 INSERT INTO line (line_id, line_name, color, operator, status, first_time, last_time) VALUES
-  (2, '2号线', '#F17CB0', '武汉地铁', 1, '06:00:00', '23:30:00')
+  (2, '2号线', '#E99CC4', '武汉地铁', 1, '06:00:00', '23:30:00')
 AS nv ON DUPLICATE KEY UPDATE
   line_name = nv.line_name, color = nv.color, operator = nv.operator,
   status = nv.status, first_time = nv.first_time, last_time = nv.last_time;
@@ -140,7 +140,126 @@ JOIN (
 WHERE ls.direction = 0
   AND ls.line_id = 2;
 
--- ############ STEP 3 · line_08.sql（sql/seed/line_08.sql） ############
+-- ############ STEP 3 · line_04.sql（sql/seed/line_04.sql） ############
+
+-- =====================================================================
+-- seed/line_04.sql  4 号线：柏林 ↔ 武汉火车站，37 站
+-- 数据来源：高德地图 武汉市地铁站点数据，已人工核对
+-- 本文件自包含：可单独执行；全量重建请走 sql/02_seed.sql（会重置自增）
+-- =====================================================================
+
+-- ---------- [线路] upsert（不删除 favorite 收藏） ----------
+INSERT INTO line (line_id, line_name, color, operator, status, first_time, last_time) VALUES
+  (4, '4号线', '#B9D500', '武汉地铁', 1, '06:00:00', '23:00:00')
+AS nv ON DUPLICATE KEY UPDATE
+  line_name = nv.line_name, color = nv.color, operator = nv.operator,
+  status = nv.status, first_time = nv.first_time, last_time = nv.last_time;
+
+-- ---------- [站点] 37 个站名，共用站靠 uq_station_name 自动合并 ----------
+-- 站名已存在时只刷新坐标，station_id 保持不变。
+INSERT INTO station (station_name, lat, lng) VALUES
+  ('柏林', 30.582229, 113.994891),
+  ('新庙村', 30.579826, 114.009379),
+  ('临嶂大道', 30.571790, 114.028590),
+  ('蔡甸广场', 30.573054, 114.041735),
+  ('凤凰路', 30.563412, 114.060324),
+  ('新农', 30.560522, 114.074791),
+  ('知音', 30.556845, 114.091765),
+  ('集贤', 30.550087, 114.112285),
+  ('新天', 30.552199, 114.126339),
+  ('黄金口', 30.564055, 114.145387),
+  ('孟家铺', 30.564990, 114.173901),
+  ('永安堂', 30.566446, 114.188919),
+  ('玉龙路', 30.564519, 114.201403),
+  ('王家湾', 30.562121, 114.210348),
+  ('十里铺', 30.560845, 114.219793),
+  ('七里庙', 30.556688, 114.231208),
+  ('五里墩', 30.553977, 114.241105),
+  ('汉阳火车站', 30.551732, 114.252849),
+  ('钟家村', 30.549283, 114.266158),
+  ('拦江路', 30.542917, 114.269012),
+  ('复兴路', 30.534309, 114.301225),
+  ('首义路', 30.533612, 114.308531),
+  ('武昌火车站', 30.530624, 114.316449),
+  ('梅苑小区', 30.530916, 114.326149),
+  ('中南路', 30.537528, 114.332959),
+  ('洪山广场', 30.545298, 114.336354),
+  ('楚河汉街', 30.553848, 114.341415),
+  ('青鱼嘴', 30.563720, 114.349884),
+  ('东亭', 30.570267, 114.355809),
+  ('岳家嘴', 30.577109, 114.362010),
+  ('铁机路', 30.583897, 114.368895),
+  ('罗家港', 30.592800, 114.371540),
+  ('园林路', 30.600224, 114.378123),
+  ('仁和路', 30.605179, 114.389090),
+  ('工业四路', 30.607996, 114.405848),
+  ('杨春湖', 30.605300, 114.416353),
+  ('武汉火车站', 30.607375, 114.424376)
+AS nv
+ON DUPLICATE KEY UPDATE lat = nv.lat, lng = nv.lng;
+
+-- ---------- [上行站序] direction = 0 ----------
+-- 站点 id 现查现用（JOIN 站名），不手写数字。
+DELETE FROM line_station WHERE line_id = 4 AND direction = 0;
+INSERT INTO line_station (line_id, station_id, direction, seq)
+SELECT v.line_id, s.station_id, 0, v.seq
+FROM (
+          SELECT 4 AS line_id, '柏林' AS station_name, 1 AS seq
+  UNION ALL SELECT 4, '新庙村', 2
+  UNION ALL SELECT 4, '临嶂大道', 3
+  UNION ALL SELECT 4, '蔡甸广场', 4
+  UNION ALL SELECT 4, '凤凰路', 5
+  UNION ALL SELECT 4, '新农', 6
+  UNION ALL SELECT 4, '知音', 7
+  UNION ALL SELECT 4, '集贤', 8
+  UNION ALL SELECT 4, '新天', 9
+  UNION ALL SELECT 4, '黄金口', 10
+  UNION ALL SELECT 4, '孟家铺', 11
+  UNION ALL SELECT 4, '永安堂', 12
+  UNION ALL SELECT 4, '玉龙路', 13
+  UNION ALL SELECT 4, '王家湾', 14
+  UNION ALL SELECT 4, '十里铺', 15
+  UNION ALL SELECT 4, '七里庙', 16
+  UNION ALL SELECT 4, '五里墩', 17
+  UNION ALL SELECT 4, '汉阳火车站', 18
+  UNION ALL SELECT 4, '钟家村', 19
+  UNION ALL SELECT 4, '拦江路', 20
+  UNION ALL SELECT 4, '复兴路', 21
+  UNION ALL SELECT 4, '首义路', 22
+  UNION ALL SELECT 4, '武昌火车站', 23
+  UNION ALL SELECT 4, '梅苑小区', 24
+  UNION ALL SELECT 4, '中南路', 25
+  UNION ALL SELECT 4, '洪山广场', 26
+  UNION ALL SELECT 4, '楚河汉街', 27
+  UNION ALL SELECT 4, '青鱼嘴', 28
+  UNION ALL SELECT 4, '东亭', 29
+  UNION ALL SELECT 4, '岳家嘴', 30
+  UNION ALL SELECT 4, '铁机路', 31
+  UNION ALL SELECT 4, '罗家港', 32
+  UNION ALL SELECT 4, '园林路', 33
+  UNION ALL SELECT 4, '仁和路', 34
+  UNION ALL SELECT 4, '工业四路', 35
+  UNION ALL SELECT 4, '杨春湖', 36
+  UNION ALL SELECT 4, '武汉火车站', 37
+) AS v
+JOIN station AS s ON s.station_name = v.station_name;
+
+-- ---------- [下行站序] direction = 1，由本线上行自动反推 ----------
+DELETE FROM line_station WHERE line_id = 4 AND direction = 1;
+INSERT INTO line_station (line_id, station_id, direction, seq)
+SELECT ls.line_id, ls.station_id, 1, cnt.n - ls.seq + 1
+FROM line_station AS ls
+JOIN (
+        SELECT line_id, COUNT(*) AS n
+        FROM line_station
+        WHERE direction = 0
+          AND line_id = 4
+        GROUP BY line_id
+     ) AS cnt ON cnt.line_id = ls.line_id
+WHERE ls.direction = 0
+  AND ls.line_id = 4;
+
+-- ############ STEP 4 · line_08.sql（sql/seed/line_08.sql） ############
 
 -- =====================================================================
 -- seed/line_08.sql  8 号线：金潭路 ↔ 军运村，26 站
@@ -150,7 +269,7 @@ WHERE ls.direction = 0
 
 -- ---------- [线路] upsert（不删除 favorite 收藏） ----------
 INSERT INTO line (line_id, line_name, color, operator, status, first_time, last_time) VALUES
-  (8, '8号线', '#00A0A0', '武汉地铁', 1, '06:00:00', '23:00:00')
+  (8, '8号线', '#99AFAD', '武汉地铁', 1, '06:00:00', '23:00:00')
 AS nv ON DUPLICATE KEY UPDATE
   line_name = nv.line_name, color = nv.color, operator = nv.operator,
   status = nv.status, first_time = nv.first_time, last_time = nv.last_time;
@@ -237,7 +356,125 @@ JOIN (
 WHERE ls.direction = 0
   AND ls.line_id = 8;
 
--- ############ STEP 4 · 压实 line_station.id 为 1..N 连续 ############
+-- ############ STEP 5 · line_11.sql（sql/seed/line_11.sql） ############
+
+-- =====================================================================
+-- seed/line_11.sql  11 号线：江安路 ↔ 葛店南站，23 站
+-- 数据来源：高德地图 武汉市地铁站点数据，已人工核对
+-- 本文件自包含：可单独执行；全量重建请走 sql/02_seed.sql（会重置自增）
+-- =====================================================================
+
+-- ---------- [线路] upsert（不删除 favorite 收藏） ----------
+INSERT INTO line (line_id, line_name, color, operator, status, first_time, last_time) VALUES
+  (11, '11号线', '#FDD302', '武汉地铁', 1, '06:00:00', '23:00:00')
+AS nv ON DUPLICATE KEY UPDATE
+  line_name = nv.line_name, color = nv.color, operator = nv.operator,
+  status = nv.status, first_time = nv.first_time, last_time = nv.last_time;
+
+-- ---------- [站点] 23 个站名，共用站靠 uq_station_name 自动合并 ----------
+-- 站名已存在时只刷新坐标，station_id 保持不变。
+INSERT INTO station (station_name, lat, lng) VALUES
+  ('江安路', 30.518833, 114.293411),
+  ('紫阳湖', 30.527940, 114.301175),
+  ('武昌站东广场', 30.528977, 114.322240),
+  ('丁字桥', 30.521467, 114.330930),
+  ('马房山', 30.514069, 114.348079),
+  ('虎泉', 30.512359, 114.370478),
+  ('武汉体育学院', 30.516978, 114.379460),
+  ('光谷广场', 30.506016, 114.398936),
+  ('关山大道', 30.497038, 114.413429),
+  ('武汉东站', 30.486956, 114.431755),
+  ('湖口', 30.487938, 114.448734),
+  ('光谷同济医院', 30.485267, 114.466409),
+  ('光谷生物园', 30.487610, 114.481231),
+  ('光谷四路', 30.489155, 114.492018),
+  ('光谷五路', 30.485101, 114.502876),
+  ('光谷六路', 30.485028, 114.512862),
+  ('豹澥', 30.488736, 114.522905),
+  ('光谷七路', 30.488447, 114.534098),
+  ('长岭山', 30.487628, 114.563156),
+  ('未来一路', 30.484577, 114.585145),
+  ('未来三路', 30.486450, 114.605998),
+  ('左岭', 30.488119, 114.620662),
+  ('葛店南站', 30.489320, 114.660675)
+AS nv
+ON DUPLICATE KEY UPDATE lat = nv.lat, lng = nv.lng;
+
+-- ---------- [上行站序] direction = 0 ----------
+-- 站点 id 现查现用（JOIN 站名），不手写数字。
+DELETE FROM line_station WHERE line_id = 11 AND direction = 0;
+INSERT INTO line_station (line_id, station_id, direction, seq)
+SELECT v.line_id, s.station_id, 0, v.seq
+FROM (
+          SELECT 11 AS line_id, '江安路' AS station_name, 1 AS seq
+  UNION ALL SELECT 11, '紫阳湖', 2
+  UNION ALL SELECT 11, '武昌站东广场', 3
+  UNION ALL SELECT 11, '丁字桥', 4
+  UNION ALL SELECT 11, '马房山', 5
+  UNION ALL SELECT 11, '虎泉', 6
+  UNION ALL SELECT 11, '武汉体育学院', 7
+  UNION ALL SELECT 11, '光谷广场', 8
+  UNION ALL SELECT 11, '关山大道', 9
+  UNION ALL SELECT 11, '武汉东站', 10
+  UNION ALL SELECT 11, '湖口', 11
+  UNION ALL SELECT 11, '光谷同济医院', 12
+  UNION ALL SELECT 11, '光谷生物园', 13
+  UNION ALL SELECT 11, '光谷四路', 14
+  UNION ALL SELECT 11, '光谷五路', 15
+  UNION ALL SELECT 11, '光谷六路', 16
+  UNION ALL SELECT 11, '豹澥', 17
+  UNION ALL SELECT 11, '光谷七路', 18
+  UNION ALL SELECT 11, '长岭山', 19
+  UNION ALL SELECT 11, '未来一路', 20
+  UNION ALL SELECT 11, '未来三路', 21
+  UNION ALL SELECT 11, '左岭', 22
+  UNION ALL SELECT 11, '葛店南站', 23
+) AS v
+JOIN station AS s ON s.station_name = v.station_name;
+
+-- ---------- [下行站序] direction = 1，由本线上行自动反推 ----------
+DELETE FROM line_station WHERE line_id = 11 AND direction = 1;
+INSERT INTO line_station (line_id, station_id, direction, seq)
+SELECT ls.line_id, ls.station_id, 1, cnt.n - ls.seq + 1
+FROM line_station AS ls
+JOIN (
+        SELECT line_id, COUNT(*) AS n
+        FROM line_station
+        WHERE direction = 0
+          AND line_id = 11
+        GROUP BY line_id
+     ) AS cnt ON cnt.line_id = ls.line_id
+WHERE ls.direction = 0
+  AND ls.line_id = 11;
+
+-- ############ STEP 6 · transfer_virtual.sql（sql/seed/transfer_virtual.sql） ############
+
+-- =====================================================================
+-- seed/transfer_virtual.sql  出站虚拟换乘（唯一需要人工维护的换乘数据）
+--
+-- 同站换乘不写在这里：一个站名只有一行 station，靠共用的 station_id 自动识别。
+-- 这里只登记“站名不同、需要出站步行”的换乘，且双向各存一条
+-- （transfer 表是单向记录，只有存了两条才双向可达）。
+-- =====================================================================
+
+DELETE FROM transfer;
+
+-- 复兴路（4/5 号线）↔ 紫阳湖（11 号线）：出站步行约 8 分钟
+INSERT INTO transfer (from_station_id, to_station_id, walk_minutes, type)
+SELECT a.station_id, b.station_id, 8, 1
+  FROM station AS a
+  JOIN station AS b
+ WHERE a.station_name = '复兴路'
+   AND b.station_name = '紫阳湖';
+
+INSERT INTO transfer (from_station_id, to_station_id, walk_minutes, type)
+SELECT a.station_id, b.station_id, 8, 1
+  FROM station AS a
+  JOIN station AS b
+ WHERE a.station_name = '紫阳湖'
+   AND b.station_name = '复兴路';
+
+-- ############ STEP 7 · 压实 line_station.id 为 1..N 连续 ############
 -- 为什么需要：innodb_autoinc_lock_mode = 2（MySQL 8 默认）下，
 --   INSERT ... SELECT 属于「批量插入」，InnoDB 会一次预留一批自增值，
 --   于是 id 会出现 1~38、64~101 这样的空洞。这里重建一次表把 id 压实。
@@ -247,7 +484,7 @@ ALTER TABLE line_station DROP PRIMARY KEY, DROP COLUMN id;
 ALTER TABLE line_station
     ADD COLUMN id INTEGER UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST;
 
--- ############ STEP 5 · 自检 ############
+-- ############ STEP 8 · 自检 ############
 SELECT
     (SELECT COUNT(*) FROM line)         AS n_line,
     (SELECT COUNT(*) FROM station)      AS n_station,

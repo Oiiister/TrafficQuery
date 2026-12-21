@@ -18,6 +18,8 @@ def _to_out(line: Line, rows: list[tuple[int, int, int, str]]) -> LineOut:
         last_time=line.last_time,
         status=line.status,
         station_count=len(rows),
+        start_station=rows[0][3] if rows else None,
+        end_station=rows[-1][3] if rows else None,
         preview=[row[3] for row in rows[:PREVIEW_SIZE]],
     )
 

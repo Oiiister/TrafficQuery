@@ -110,6 +110,15 @@ def build(output: Path | None = None) -> None:
         parts.append(_strip_local_preamble(path.read_text(encoding="utf-8")) + "\n")
         step += 1
 
+    # 出站虚拟换乘等非线路数据：放在线路之后，各自一个 STEP
+    for path in sorted(SEED_DIR.glob("transfer_*.sql")):
+        parts.append(
+            f"\n-- ############ STEP {step} · {path.name}"
+            f"（{path.relative_to(PROJECT_ROOT)}） ############\n\n"
+        )
+        parts.append(_strip_local_preamble(path.read_text(encoding="utf-8")) + "\n")
+        step += 1
+
     parts.append(RENUMBER.format(n=step))
     parts.append(FOOTER.format(n=step + 1))
 

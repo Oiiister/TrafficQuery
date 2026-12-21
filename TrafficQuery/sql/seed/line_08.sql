@@ -8,7 +8,7 @@ USE traffic_query;
 
 -- ---------- [线路] upsert（不删除 favorite 收藏） ----------
 INSERT INTO line (line_id, line_name, color, operator, status, first_time, last_time) VALUES
-  (8, '8号线', '#00A0A0', '武汉地铁', 1, '06:00:00', '23:00:00')
+  (8, '8号线', '#99AFAD', '武汉地铁', 1, '06:00:00', '23:00:00')
 AS nv ON DUPLICATE KEY UPDATE
   line_name = nv.line_name, color = nv.color, operator = nv.operator,
   status = nv.status, first_time = nv.first_time, last_time = nv.last_time;

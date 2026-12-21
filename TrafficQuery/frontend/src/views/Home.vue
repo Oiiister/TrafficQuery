@@ -53,15 +53,22 @@
           <div class="line-body">
             <div class="line-top">
               <span class="line-name">{{ line.line_name }}</span>
-              <el-tag size="small" :color="line.color || '#1677ff'" effect="dark" style="border: none">
+              <el-tag
+                size="small"
+                :color="line.color || '#1677ff'"
+                effect="dark"
+                :style="{ border: 'none', color: tagTextColor(line.color) }"
+              >
                 {{ line.station_count }} 站
               </el-tag>
             </div>
             <div class="line-meta">
               首班 {{ hhmm(line.first_time) }} · 末班 {{ hhmm(line.last_time) }}
             </div>
-            <div class="line-stations">
-              {{ line.preview.join(' · ') }}<template v-if="line.station_count > line.preview.length"> …</template>
+            <div class="line-route">
+              <span>{{ line.start_station || '—' }}</span>
+              <span class="route-arrow">⇄</span>
+              <span>{{ line.end_station || '—' }}</span>
             </div>
           </div>
         </div>
@@ -85,6 +92,16 @@ const router = useRouter()
 const lines = ref([])
 const stations = ref([])
 const hasStations = computed(() => stations.value.length > 0)
+
+// 浅色线路（如 11 号线黄）上白字看不清，按亮度自动选字色
+function tagTextColor(color) {
+  const hex = String(color || '').replace('#', '')
+  if (hex.length !== 6) return '#fff'
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? '#1f2937' : '#fff'
+}
 
 function hhmm(value) {
   return value ? String(value).slice(0, 5) : '—'
@@ -178,7 +195,18 @@ function goQuery() {
 .line-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .line-name { font-weight: 700; font-size: 16px; }
 .line-meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
-.line-stations { color: #9ca3af; font-size: 12px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line-route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: #4b5563;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.route-arrow { color: #9ca3af; font-size: 13px; }
 .empty-block { padding: 20px; }
 @media (max-width: 1000px) {
   .hero { grid-template-columns: 1fr; }

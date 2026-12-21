@@ -85,15 +85,15 @@ sql/
 
 `app/models/` 已实现 7 张表的 ORM 模型：
 
-| 模型 | 表 | 关键点 |
-|---|---|---|
-| User | user | 角色、状态；用户名唯一 |
-| Line | line | 线路名称唯一；级联删除站序与收藏 |
-| Station | station | 父子站自关联；站名索引 |
-| LineStation | line_station | 方向 + 站序；两条联合唯一约束 |
-| Transfer | transfer | 站对唯一；禁止自环；支持出站换乘 |
-| Favorite | favorite | 用户 + 线路联合主键 |
-| QueryLog | query_log | 用户可空；起点/终点索引 |
+| 模型        | 表           | 关键点                           |
+| ----------- | ------------ | -------------------------------- |
+| User        | user         | 角色、状态；用户名唯一           |
+| Line        | line         | 线路名称唯一；级联删除站序与收藏 |
+| Station     | station      | 父子站自关联；站名索引           |
+| LineStation | line_station | 方向 + 站序；两条联合唯一约束    |
+| Transfer    | transfer     | 站对唯一；禁止自环；支持出站换乘 |
+| Favorite    | favorite     | 用户 + 线路联合主键              |
+| QueryLog    | query_log    | 用户可空；起点/终点索引          |
 
 DDL 由模型自动导出，不要手写：
 
@@ -118,11 +118,11 @@ python -m app.scripts.seed           # 写入默认管理员
 
 ## 认证接口
 
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| POST | `/auth/register` | 注册普通用户，返回用户信息 |
-| POST | `/auth/login` | 登录，返回 JWT 与用户信息 |
-| GET | `/auth/me` | 根据 Bearer token 返回当前用户 |
+| 方法 | 路径               | 说明                           |
+| ---- | ------------------ | ------------------------------ |
+| POST | `/auth/register` | 注册普通用户，返回用户信息     |
+| POST | `/auth/login`    | 登录，返回 JWT 与用户信息      |
+| GET  | `/auth/me`       | 根据 Bearer token 返回当前用户 |
 
 启动后端：
 
@@ -130,7 +130,7 @@ python -m app.scripts.seed           # 写入默认管理员
 uvicorn app.main:app --reload
 ```
 
-接口文档：<http://127.0.0.1:8000/docs>
+接口文档：[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
 ## 下一步
 
@@ -138,3 +138,10 @@ uvicorn app.main:app --reload
 2. 生成 5~7 条线路的 CSV 种子数据。
 3. 实现 `journey/planner.py` 的直达与换乘搜索。
 4. 实现线路、站点、换乘管理接口。
+
+
+
+1号线 #0366A6   2号线 #E99CC4   3号线 #DCB966   4号线 #B9D500
+5号线 #A31F26   6号线 #077734   7号线 #EE7602   8号线 #99AFAD
+11号线 #FDD302  12号线 #049DD4  16号线 #C2446A  19号线 #02AB83
+阳逻线 #B6027E
