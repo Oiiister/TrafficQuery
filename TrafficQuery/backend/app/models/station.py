@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Index, String
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.mysql import DECIMAL, INTEGER
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -12,7 +12,7 @@ from app.db.base import Base
 class Station(Base):
     __tablename__ = "station"
     __table_args__ = (
-        Index("idx_station_name", "station_name"),
+        UniqueConstraint("station_name", name="uq_station_name"),
         {
             "mysql_charset": "utf8mb4",
             "mysql_collate": "utf8mb4_unicode_ci",

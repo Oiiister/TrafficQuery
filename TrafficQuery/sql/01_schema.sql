@@ -28,6 +28,7 @@ CREATE TABLE station (
 	lng DECIMAL(9, 6) COMMENT '经度', 
 	parent_station_id INTEGER UNSIGNED COMMENT '父站（同站不同站台时使用）', 
 	PRIMARY KEY (station_id), 
+	CONSTRAINT uq_station_name UNIQUE (station_name), 
 	FOREIGN KEY(parent_station_id) REFERENCES station (station_id) ON DELETE SET NULL
 )CHARSET=utf8mb4 COMMENT='站点表' COLLATE utf8mb4_unicode_ci;
 
@@ -90,8 +91,6 @@ CREATE TABLE transfer (
 	FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE RESTRICT, 
 	FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE RESTRICT
 )CHARSET=utf8mb4 COMMENT='换乘关系表' COLLATE utf8mb4_unicode_ci;
-
-CREATE INDEX idx_station_name ON station (station_name);
 
 CREATE INDEX idx_ls_station ON line_station (station_id);
 
