@@ -10,6 +10,9 @@
 
     <div class="card table-card">
       <el-table :data="rows" style="width: 100%">
+        <template #empty>
+          <el-empty description="暂无线路数据" />
+        </template>
         <el-table-column prop="id" label="编号" width="70" />
         <el-table-column label="线路" width="130">
           <template #default="{ row }">
@@ -56,6 +59,7 @@
         filter-placeholder="搜索站点"
         :titles="['全部站点', '线路经停站']"
       />
+      <el-empty v-if="transferData.length === 0" description="暂无站点数据" :image-size="60" />
       <template #footer>
         <el-button @click="transferVisible = false">取消</el-button>
         <el-button type="primary" @click="saveTransfer">保存站序</el-button>
@@ -67,9 +71,11 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { allStations, lineStations, lines } from '../../data/metro'
 
-const rows = ref(lines.map((item) => ({ ...item })))
+// 线路与站点数据待接入后端接口，先留空
+const rows = ref([])
+const allStations = ref([])
+
 const dialogVisible = ref(false)
 const transferVisible = ref(false)
 const editing = ref(null)
@@ -79,7 +85,7 @@ const selectedStations = ref([])
 const form = reactive({ name: '', color: '#1677ff', first: '06:00', last: '23:00' })
 
 const transferData = computed(() =>
-  allStations.map((station) => ({ key: station, label: station }))
+  allStations.value.map((station) => ({ key: station, label: station }))
 )
 
 function openCreate() {
@@ -99,42 +105,27 @@ function save() {
     ElMessage.warning('请填写线路名称')
     return
   }
-  if (editing.value) {
-    Object.assign(editing.value, { ...form })
-  } else {
-    rows.value.push({
-      id: rows.value.length + 1,
-      name: form.name,
-      color: form.color,
-      first: form.first,
-      last: form.last,
-      stationCount: 0,
-      status: 1,
-    })
-  }
   dialogVisible.value = false
-  ElMessage.success('保存成功（演示）')
+  ElMessage.info('线路保存接口尚未接入')
 }
 
 function remove(row) {
   ElMessageBox.confirm('确定删除 ' + row.name + ' 吗？', '提示', { type: 'warning' })
     .then(() => {
-      rows.value = rows.value.filter((item) => item.id !== row.id)
-      ElMessage.success('已删除（演示）')
+      ElMessage.info('线路删除接口尚未接入')
     })
     .catch(() => {})
 }
 
 function openTransfer(row) {
   currentLine.value = row
-  selectedStations.value = [...(lineStations[row.id] || [])]
+  selectedStations.value = []
   transferVisible.value = true
 }
 
 function saveTransfer() {
-  if (currentLine.value) currentLine.value.stationCount = selectedStations.value.length
   transferVisible.value = false
-  ElMessage.success('站序已保存（演示）')
+  ElMessage.info('站序保存接口尚未接入')
 }
 </script>
 

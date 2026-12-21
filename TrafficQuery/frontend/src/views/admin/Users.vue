@@ -12,6 +12,9 @@
 
     <div class="card table-card">
       <el-table :data="filtered" style="width: 100%">
+        <template #empty>
+          <el-empty description="暂无用户数据" />
+        </template>
         <el-table-column prop="id" label="编号" width="80" />
         <el-table-column prop="username" label="用户名" />
         <el-table-column label="角色" width="110">
@@ -45,25 +48,22 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const keyword = ref('')
-const users = ref([
-  { id: 1, username: 'admin', role: 1, status: 0, created: '2026-12-21 13:18' },
-  { id: 2, username: 'zhangsan', role: 0, status: 0, created: '2026-12-20 10:22' },
-  { id: 3, username: 'lisi', role: 0, status: 0, created: '2026-12-19 16:40' },
-  { id: 4, username: 'wangwu', role: 0, status: 1, created: '2026-12-18 09:15' },
-  { id: 5, username: 'testuser', role: 0, status: 0, created: '2026-12-17 20:06' },
-])
 
-const filtered = computed(() =>
-  users.value.filter((u) => u.username.includes(keyword.value.trim()))
-)
+// 用户数据待接入后端接口，先留空
+const users = ref([])
+
+const filtered = computed(() => {
+  const kw = keyword.value.trim()
+  if (!kw) return users.value
+  return users.value.filter((u) => u.username.includes(kw))
+})
 
 function toggle(row) {
-  row.status = row.status === 0 ? 1 : 0
-  ElMessage.success(row.status === 0 ? '已启用（演示）' : '已禁用（演示）')
+  ElMessage.info('用户状态修改接口尚未接入')
 }
 
 function reset(row) {
-  ElMessage.info('重置 ' + row.username + ' 密码（接口待接入）')
+  ElMessage.info('重置 ' + row.username + ' 密码的接口尚未接入')
 }
 </script>
 

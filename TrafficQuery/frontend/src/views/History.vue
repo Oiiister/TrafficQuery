@@ -9,6 +9,9 @@
 
     <div class="card table-card">
       <el-table :data="rows" style="width: 100%">
+        <template #empty>
+          <el-empty description="暂无查询记录" />
+        </template>
         <el-table-column prop="from" label="起点" />
         <el-table-column prop="to" label="终点" />
         <el-table-column prop="time" label="查询时间" width="180" />
@@ -24,15 +27,13 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const rows = [
-  { from: '循礼门', to: '中南路', time: '2026-12-21 13:20', count: 3 },
-  { from: '汉口火车站', to: '武昌火车站', time: '2026-12-21 12:58', count: 2 },
-  { from: '紫阳湖', to: '司门口黄鹤楼', time: '2026-12-20 18:31', count: 1 },
-]
+// 查询历史待接入后端接口，先留空
+const rows = ref([])
 
 function again(row) {
   router.push({ name: 'query', query: { from: row.from, to: row.to } })

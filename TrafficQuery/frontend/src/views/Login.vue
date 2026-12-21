@@ -110,15 +110,6 @@ async function submit() {
 .submit { width: 100%; margin-top: 4px; }
 .card-foot { margin-top: 18px; text-align: center; color: var(--muted); font-size: 13px; }
 .link { color: var(--primary); font-weight: 600; }
-.demo-tip {
-  margin-top: 16px;
-  padding: 9px 12px;
-  border-radius: 9px;
-  background: #f1f5ff;
-  color: #4b5563;
-  font-size: 12px;
-  text-align: center;
-}
 @media (max-width: 900px) {
   .auth-page { flex-direction: column; gap: 30px; }
   .auth-left h1 { font-size: 28px; white-space: normal; }

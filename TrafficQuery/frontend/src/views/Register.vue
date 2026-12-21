@@ -42,6 +42,9 @@
   </div>
 </template>
 
+
+
+
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -91,6 +94,11 @@ async function submit() {
   }
 }
 </script>
+
+
+
+
+
 
 <style scoped>
 .auth-page {

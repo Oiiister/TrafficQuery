@@ -5,7 +5,6 @@
         <h2>线路查询</h2>
         <p>输入起点和终点，支持直达、一次换乘、两次换乘</p>
       </div>
-      <el-tag effect="plain" type="info">当前为前端演示数据</el-tag>
     </div>
 
     <div class="query-grid">
@@ -13,19 +12,42 @@
         <div class="form-title">查询条件</div>
         <el-form label-position="top">
           <el-form-item label="起点站">
-            <el-select v-model="from" filterable placeholder="请选择起点" size="large">
-              <el-option v-for="s in allStations" :key="s" :label="s" :value="s" />
+            <el-select
+              v-model="from"
+              filterable
+              placeholder="请选择起点"
+              size="large"
+              :disabled="!hasStations"
+              no-data-text="暂无站点数据"
+            >
+              <el-option v-for="s in stations" :key="s" :label="s" :value="s" />
             </el-select>
           </el-form-item>
           <div class="swap-line">
-            <el-button circle size="small" @click="swap"><el-icon><Switch /></el-icon></el-button>
+            <el-button circle size="small" :disabled="!hasStations" @click="swap">
+              <el-icon><Switch /></el-icon>
+            </el-button>
           </div>
           <el-form-item label="终点站">
-            <el-select v-model="to" filterable placeholder="请选择终点" size="large">
-              <el-option v-for="s in allStations" :key="s" :label="s" :value="s" />
+            <el-select
+              v-model="to"
+              filterable
+              placeholder="请选择终点"
+              size="large"
+              :disabled="!hasStations"
+              no-data-text="暂无站点数据"
+            >
+              <el-option v-for="s in stations" :key="s" :label="s" :value="s" />
             </el-select>
           </el-form-item>
-          <el-button type="primary" size="large" class="search-btn" :loading="loading" @click="search">
+          <el-button
+            type="primary"
+            size="large"
+            class="search-btn"
+            :loading="loading"
+            :disabled="!hasStations"
+            @click="search"
+          >
             <el-icon><Search /></el-icon> 查询路线
           </el-button>
         </el-form>
@@ -45,6 +67,11 @@
           <p>结果会按“换乘次数 → 总站数 → 预计时间”排序</p>
         </div>
 
+        <div v-else-if="plans.length === 0" class="empty card">
+          <el-empty description="暂无查询结果" />
+          <p class="empty-hint">{{ emptyHint }}</p>
+        </div>
+
         <template v-else>
           <div class="result-head">
             <span>共 {{ plans.length }} 个方案</span>
@@ -54,7 +81,9 @@
           <div v-for="plan in plans" :key="plan.id" class="plan-card card">
             <div class="plan-head">
               <el-tag :type="plan.tagType" effect="light">{{ plan.type }}</el-tag>
-              <span class="plan-meta">{{ plan.totalStops }} 站 · 约 {{ plan.minutes }} 分钟 · 换乘 {{ plan.transfers }} 次</span>
+              <span class="plan-meta">
+                {{ plan.totalStops }} 站 · 约 {{ plan.minutes }} 分钟 · 换乘 {{ plan.transfers }} 次
+              </span>
             </div>
 
             <div class="segments">
@@ -73,8 +102,7 @@
             </div>
 
             <div class="plan-actions">
-              <el-button text type="primary" @click="viewDetail(plan)">查看线路详情</el-button>
-              <el-button text @click="collect(plan)">收藏方案</el-button>
+              <el-button text type="primary" @click="collect(plan)">收藏方案</el-button>
             </div>
           </div>
         </template>
@@ -84,61 +112,26 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { allStations } from '../data/metro'
 
 const route = useRoute()
-const router = useRouter()
+
+// 站点与方案数据待接入后端接口，先留空
+const stations = ref([])
+const hasStations = computed(() => stations.value.length > 0)
+
 const from = ref('')
 const to = ref('')
 const loading = ref(false)
 const searched = ref(false)
 const plans = ref([])
-
-const mockPlans = [
-  {
-    id: 1,
-    type: '直达',
-    tagType: 'success',
-    totalStops: 6,
-    minutes: 12,
-    transfers: 0,
-    segments: [{ line: '2号线', color: '#F17CB0', from: '循礼门', to: '中南路', stops: 6 }],
-  },
-  {
-    id: 2,
-    type: '一次换乘',
-    tagType: 'warning',
-    totalStops: 9,
-    minutes: 22,
-    transfers: 1,
-    segments: [
-      { line: '2号线', color: '#F17CB0', from: '汉口火车站', to: '螃蟹岬', stops: 7 },
-      { transfer: '同站换乘', walk: 3 },
-      { line: '7号线', color: '#F2994A', from: '螃蟹岬', to: '武昌火车站', stops: 2 },
-    ],
-  },
-  {
-    id: 3,
-    type: '出站换乘',
-    tagType: 'danger',
-    totalStops: 5,
-    minutes: 28,
-    transfers: 1,
-    segments: [
-      { line: '11号线', color: '#8E44AD', from: '光谷火车站', to: '紫阳湖', stops: 5 },
-      { transfer: '出站虚拟换乘', walk: 8 },
-      { line: '5号线', color: '#00A0A0', from: '复兴路', to: '司门口黄鹤楼', stops: 2 },
-    ],
-  },
-]
+const emptyHint = ref('')
 
 onMounted(() => {
   from.value = String(route.query.from || '')
   to.value = String(route.query.to || '')
-  if (from.value && to.value) search()
 })
 
 function swap() {
@@ -148,6 +141,10 @@ function swap() {
 }
 
 function search() {
+  if (!hasStations.value) {
+    ElMessage.info('暂无站点数据')
+    return
+  }
   if (!from.value || !to.value) {
     ElMessage.warning('请选择起点和终点')
     return
@@ -158,20 +155,13 @@ function search() {
   }
   loading.value = true
   searched.value = true
-  setTimeout(() => {
-    plans.value = mockPlans
-    loading.value = false
-  }, 500)
-}
-
-function viewDetail(plan) {
-  const line = plan.segments.find((seg) => seg.line)
-  const lineId = line?.line?.startsWith('2') ? 2 : line?.line?.startsWith('4') ? 4 : 2
-  router.push('/lines/' + lineId)
+  plans.value = []
+  emptyHint.value = '路线查询接口尚未接入'
+  loading.value = false
 }
 
 function collect() {
-  ElMessage.success('收藏功能待接入后端')
+  ElMessage.info('收藏功能待接入后端')
 }
 </script>
 
@@ -189,6 +179,7 @@ function collect() {
 .empty-icon { font-size: 44px; color: #c7d2fe; }
 .empty h3 { margin: 14px 0 6px; font-size: 16px; }
 .empty p { margin: 0; color: var(--muted); font-size: 13px; }
+.empty-hint { margin-top: 10px; }
 .result-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 12px; }
 .plan-card { padding: 20px 22px; margin-bottom: 14px; }
 .plan-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

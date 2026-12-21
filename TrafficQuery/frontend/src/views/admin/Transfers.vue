@@ -10,6 +10,9 @@
 
     <div class="card table-card">
       <el-table :data="rows" style="width: 100%">
+        <template #empty>
+          <el-empty description="暂无换乘数据" />
+        </template>
         <el-table-column prop="from" label="下车/起点站" />
         <el-table-column prop="to" label="上车/终点站" />
         <el-table-column prop="walk" label="步行分钟" width="110" />
@@ -31,12 +34,12 @@
     <el-dialog v-model="visible" title="新增换乘" width="480px">
       <el-form :model="form" label-width="100px">
         <el-form-item label="下车/起点站">
-          <el-select v-model="form.from" filterable placeholder="请选择">
+          <el-select v-model="form.from" filterable placeholder="请选择" no-data-text="暂无站点数据">
             <el-option v-for="s in allStations" :key="s" :label="s" :value="s" />
           </el-select>
         </el-form-item>
         <el-form-item label="上车/终点站">
-          <el-select v-model="form.to" filterable placeholder="请选择">
+          <el-select v-model="form.to" filterable placeholder="请选择" no-data-text="暂无站点数据">
             <el-option v-for="s in allStations" :key="s" :label="s" :value="s" />
           </el-select>
         </el-form-item>
@@ -61,18 +64,13 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { allStations } from '../../data/metro'
+
+// 换乘与站点数据待接入后端接口，先留空
+const rows = ref([])
+const allStations = ref([])
 
 const visible = ref(false)
 const form = reactive({ from: '', to: '', walk: 0, type: 0 })
-
-const rows = ref([
-  { id: 1, from: '复兴路', to: '紫阳湖', walk: 8, type: 1 },
-  { id: 2, from: '紫阳湖', to: '复兴路', walk: 8, type: 1 },
-  { id: 3, from: '循礼门', to: '循礼门', walk: 0, type: 0 },
-  { id: 4, from: '中南路', to: '中南路', walk: 0, type: 0 },
-  { id: 5, from: '螃蟹岬', to: '螃蟹岬', walk: 0, type: 0 },
-])
 
 function openCreate() {
   Object.assign(form, { from: '', to: '', walk: 0, type: 0 })
@@ -88,16 +86,14 @@ function save() {
     ElMessage.warning('出站换乘的两个站点不能相同')
     return
   }
-  rows.value.push({ id: rows.value.length + 1, ...form })
   visible.value = false
-  ElMessage.success('保存成功（演示）')
+  ElMessage.info('换乘保存接口尚未接入')
 }
 
-function remove(row) {
+function remove() {
   ElMessageBox.confirm('确定删除这条换乘关系吗？', '提示', { type: 'warning' })
     .then(() => {
-      rows.value = rows.value.filter((item) => item.id !== row.id)
-      ElMessage.success('已删除（演示）')
+      ElMessage.info('换乘删除接口尚未接入')
     })
     .catch(() => {})
 }

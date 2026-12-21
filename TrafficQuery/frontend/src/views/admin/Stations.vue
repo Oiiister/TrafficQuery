@@ -15,6 +15,9 @@
 
     <div class="card table-card">
       <el-table :data="filtered" style="width: 100%">
+        <template #empty>
+          <el-empty description="暂无站点数据" />
+        </template>
         <el-table-column prop="id" label="编号" width="80" />
         <el-table-column prop="name" label="站名" />
         <el-table-column prop="district" label="所在区" width="120" />
@@ -47,25 +50,21 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { line2Stations } from '../../data/metro'
 
 const keyword = ref('')
 const visible = ref(false)
 const editing = ref(null)
 
-const rows = ref(
-  line2Stations.slice(0, 14).map((name, index) => ({
-    id: index + 1,
-    name,
-    district: index < 6 ? '黄陂区' : index < 10 ? '江汉区' : '武昌区',
-    lat: (30.6 + index * 0.01).toFixed(4),
-    lng: (114.2 + index * 0.01).toFixed(4),
-  }))
-)
+// 站点数据待接入后端接口，先留空
+const rows = ref([])
 
 const form = reactive({ name: '', district: '', lat: '', lng: '' })
 
-const filtered = computed(() => rows.value.filter((row) => row.name.includes(keyword.value.trim())))
+const filtered = computed(() => {
+  const kw = keyword.value.trim()
+  if (!kw) return rows.value
+  return rows.value.filter((row) => row.name.includes(kw))
+})
 
 function openCreate() {
   editing.value = null
@@ -84,17 +83,14 @@ function save() {
     ElMessage.warning('请填写站名')
     return
   }
-  if (editing.value) Object.assign(editing.value, { ...form })
-  else rows.value.push({ id: rows.value.length + 1, ...form })
   visible.value = false
-  ElMessage.success('保存成功（演示）')
+  ElMessage.info('站点保存接口尚未接入')
 }
 
 function remove(row) {
   ElMessageBox.confirm('确定删除站点 ' + row.name + ' 吗？', '提示', { type: 'warning' })
     .then(() => {
-      rows.value = rows.value.filter((item) => item.id !== row.id)
-      ElMessage.success('已删除（演示）')
+      ElMessage.info('站点删除接口尚未接入')
     })
     .catch(() => {})
 }
