@@ -1,0 +1,5 @@
+dangerouslyAllowAllBuilds: true
+verifyDepsBeforeRun: false
+onlyBuiltDependencies:
+  - esbuild
+  - vue-demi
