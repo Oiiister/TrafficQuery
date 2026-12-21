@@ -1,1 +1,32 @@
-"""应用入口：创建 FastAPI 实例、注册路由、挂载异常处理与 CORS。"""
+"""应用入口：创建 FastAPI 实例、注册路由、挂载 CORS。"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+from app.modules.auth.router import router as auth_router
+
+app = FastAPI(
+    title="城市地铁查询系统 API",
+    description="TrafficQuery 后端接口",
+    version="0.1.0",
+)
+
+origins = [item.strip() for item in settings.cors_origins.split(",") if item.strip()]
+
+#中间件
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins or ["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", tags=["系统"], summary="健康检查")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+app.include_router(auth_router)

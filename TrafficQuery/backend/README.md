@@ -105,12 +105,36 @@ python -m app.scripts.export_ddl
 
 输出到 `sql/01_schema.sql`（7 张表 + 6 个索引）。
 
-## 数据库脚本
+## 初始化数据库
 
-按 `sql/01_schema.sql` → `sql/02_seed.sql` → `sql/03_views_indexes.sql` 顺序执行。
+```bash
+conda activate trafficquery
+cd backend
+python -m app.scripts.apply_schema   # 执行 sql/01_schema.sql 建库建表
+python -m app.scripts.seed           # 写入默认管理员
+```
+
+默认管理员：`admin / admin123`（BCrypt 哈希存储，role=1）。
+
+## 认证接口
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/auth/register` | 注册普通用户，返回用户信息 |
+| POST | `/auth/login` | 登录，返回 JWT 与用户信息 |
+| GET | `/auth/me` | 根据 Bearer token 返回当前用户 |
+
+启动后端：
+
+```bash
+uvicorn app.main:app --reload
+```
+
+接口文档：<http://127.0.0.1:8000/docs>
 
 ## 下一步
 
-1. 生成 5~7 条线路的 CSV 种子数据。
-2. 实现 `journey/planner.py` 的直达与换乘搜索。
-3. 接入 JWT 鉴权与管理端接口。
+1. 前端登录/注册页 + 路由守卫。
+2. 生成 5~7 条线路的 CSV 种子数据。
+3. 实现 `journey/planner.py` 的直达与换乘搜索。
+4. 实现线路、站点、换乘管理接口。
