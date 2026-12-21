@@ -1,10 +1,6 @@
 <template>
   <div>
     <div class="page-head">
-      <div>
-        <h2>线路管理</h2>
-        <p>维护线路信息、分配站点并调整站序</p>
-      </div>
       <el-button type="primary" @click="openCreate"><el-icon><Plus /></el-icon> 新增线路</el-button>
     </div>
 

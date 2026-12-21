@@ -1,10 +1,6 @@
 <template>
   <div>
     <div class="page-head">
-      <div>
-        <h2>站点管理</h2>
-        <p>维护站点名称、所在区与经纬度</p>
-      </div>
       <div class="head-actions">
         <el-input v-model="keyword" placeholder="搜索站名" clearable style="width: 220px">
           <template #prefix><el-icon><Search /></el-icon></template>

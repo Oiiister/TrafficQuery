@@ -1,12 +1,6 @@
 <template>
   <div class="home">
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="hero-pill">武汉地铁 · 直达与换乘查询</div>
-        <h1>从一个站，到另一个站</h1>
-        <p>输入起点和终点，系统会给出直达、一次换乘、两次换乘方案，并按换乘次数与站数排序。</p>
-      </div>
-
+    <!--section class="hero"-->
       <div class="quick-card card">
         <div class="quick-title">快速查询</div>
         <div class="quick-row">
@@ -37,41 +31,15 @@
         <el-button type="primary" size="large" class="quick-btn" :disabled="!hasStations" @click="goQuery">
           <el-icon><Search /></el-icon> 查询路线
         </el-button>
-        <div v-if="!hasStations" class="quick-hint">站点数据尚未录入，管理员录入后即可查询</div>
       </div>
-    </section>
+    <!--/section-->
 
-    <section class="section">
-      <div class="page-head">
-        <div>
-          <h2>核心功能</h2>
-          <p>围绕“直达 + 换乘”设计的最小闭环</p>
-        </div>
-      </div>
-      <div class="features">
-        <div class="feature card">
-          <div class="feature-icon blue"><el-icon><Guide /></el-icon></div>
-          <h3>直达查询</h3>
-          <p>同线路同方向，直接给出站数与预计时间。</p>
-        </div>
-        <div class="feature card">
-          <div class="feature-icon purple"><el-icon><Switch /></el-icon></div>
-          <h3>换乘方案</h3>
-          <p>支持同站换乘与出站虚拟换乘，例如复兴路 ⇄ 紫阳湖。</p>
-        </div>
-        <div class="feature card">
-          <div class="feature-icon green"><el-icon><Star /></el-icon></div>
-          <h3>收藏线路</h3>
-          <p>收藏常用线路，下次查询不用再找。</p>
-        </div>
-      </div>
-    </section>
+
 
     <section class="section">
       <div class="page-head">
         <div>
           <h2>线路概览</h2>
-          <p>点击查看线路站点序列</p>
         </div>
       </div>
       <div class="card empty-block">

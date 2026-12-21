@@ -1,10 +1,6 @@
 <template>
   <div>
     <div class="page-head">
-      <div>
-        <h2>用户管理</h2>
-        <p>查看用户、禁用账号、重置密码</p>
-      </div>
       <el-input v-model="keyword" placeholder="搜索用户名" clearable style="width: 240px">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>

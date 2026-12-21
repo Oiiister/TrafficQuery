@@ -1,10 +1,6 @@
 <template>
   <div>
     <div class="page-head">
-      <div>
-        <h2>换乘管理</h2>
-        <p>维护同站换乘与出站虚拟换乘（如复兴路 ⇄ 紫阳湖）</p>
-      </div>
       <el-button type="primary" @click="openCreate"><el-icon><Plus /></el-icon> 新增换乘</el-button>
     </div>
 
