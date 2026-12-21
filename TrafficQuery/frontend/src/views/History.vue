@@ -1,12 +1,5 @@
 <template>
   <div>
-    <div class="page-head">
-      <div>
-        <h2>查询历史</h2>
-        <p>记录你查过的起点、终点与方案数量</p>
-      </div>
-    </div>
-
     <div class="card table-card">
       <el-table :data="rows" style="width: 100%">
         <template #empty>

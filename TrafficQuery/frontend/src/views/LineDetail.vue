@@ -1,7 +1,7 @@
 <template>
-  <div class="line-detail">
+  <div class="line-detail" v-loading="loading">
     <div v-if="!line" class="card empty-card">
-      <el-empty description="暂无线路数据" />
+      <el-empty description="线路不存在或加载失败" />
       <div class="empty-actions">
         <el-button type="primary" @click="router.push('/')">返回首页</el-button>
       </div>
@@ -9,13 +9,18 @@
 
     <template v-else>
       <div class="line-hero card">
-        <div class="line-color" :style="{ background: line.color }"></div>
+        <div class="line-color" :style="{ background: line.color || '#1677ff' }"></div>
         <div class="line-head-info">
           <div class="line-title">
-            <span class="name">{{ line.name }}</span>
-            <el-tag :color="line.color" effect="dark" style="border: none">{{ stations.length }} 站</el-tag>
+            <span class="name">{{ line.line_name }}</span>
+            <el-tag :color="line.color || '#1677ff'" effect="dark" style="border: none">
+              {{ line.station_count }} 站
+            </el-tag>
+            <el-tag v-if="line.status !== 1" type="info" effect="plain">停运</el-tag>
           </div>
-          <div class="line-sub">首班 {{ line.first }} · 末班 {{ line.last }}</div>
+          <div class="line-sub">
+            首班 {{ hhmm(line.first_time) }} · 末班 {{ hhmm(line.last_time) }}
+          </div>
         </div>
         <el-button type="primary" plain @click="collect">收藏线路</el-button>
       </div>
@@ -26,15 +31,23 @@
           <el-empty v-if="stations.length === 0" description="暂无站点数据" />
           <el-timeline v-else class="timeline">
             <el-timeline-item
-              v-for="(station, index) in stations"
-              :key="station.stationId ?? station.name ?? index"
-              :timestamp="'第 ' + (index + 1) + ' 站'"
+              v-for="station in stations"
+              :key="station.station_id"
+              :timestamp="'第 ' + station.seq + ' 站'"
               placement="top"
-              :color="line.color"
+              :color="line.color || '#1677ff'"
             >
               <div class="station-row">
-                <span class="station-name">{{ station.name }}</span>
-                <el-tag v-if="station.transfer" size="small" type="warning" effect="plain">换乘</el-tag>
+                <span class="station-name">{{ station.station_name }}</span>
+                <el-tag
+                  v-for="name in station.transfer_lines"
+                  :key="name"
+                  size="small"
+                  type="warning"
+                  effect="plain"
+                >
+                  换乘 {{ name }}
+                </el-tag>
               </div>
             </el-timeline-item>
           </el-timeline>
@@ -42,10 +55,10 @@
 
         <div class="side-card card">
           <div class="card-title">线路信息</div>
-          <div class="info-row"><span>线路名称</span><strong>{{ line.name }}</strong></div>
+          <div class="info-row"><span>线路名称</span><strong>{{ line.line_name }}</strong></div>
           <div class="info-row"><span>车站数量</span><strong>{{ stations.length }} 站</strong></div>
-          <div class="info-row"><span>首班时间</span><strong>{{ line.first || '—' }}</strong></div>
-          <div class="info-row"><span>末班时间</span><strong>{{ line.last || '—' }}</strong></div>
+          <div class="info-row"><span>首班时间</span><strong>{{ hhmm(line.first_time) }}</strong></div>
+          <div class="info-row"><span>末班时间</span><strong>{{ hhmm(line.last_time) }}</strong></div>
           <div class="info-row"><span>换乘站</span><strong>{{ transferCount }} 个</strong></div>
           <el-divider />
           <el-button type="primary" class="back-btn" @click="router.push('/query')">去查换乘路线</el-button>
@@ -56,16 +69,42 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { getLineDetail } from '../api/metro'
 
+const route = useRoute()
 const router = useRouter()
 
-// 线路详情待接入后端接口，先留空
 const line = ref(null)
 const stations = ref([])
-const transferCount = computed(() => stations.value.filter((s) => s.transfer).length)
+const loading = ref(false)
+
+const transferCount = computed(
+  () => stations.value.filter((s) => s.transfer_lines && s.transfer_lines.length > 0).length
+)
+
+function hhmm(value) {
+  return value ? String(value).slice(0, 5) : '—'
+}
+
+async function load(id) {
+  loading.value = true
+  try {
+    const { data } = await getLineDetail(id)
+    line.value = data
+    stations.value = data.stations || []
+  } catch {
+    line.value = null
+    stations.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => load(route.params.id))
+watch(() => route.params.id, (id) => id && load(id))
 
 function collect() {
   ElMessage.info('收藏功能待接入后端')
@@ -82,8 +121,8 @@ function collect() {
 .detail-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .station-card, .side-card { padding: 22px; }
 .card-title { font-weight: 700; margin-bottom: 18px; }
-.timeline { padding-left: 4px; }
-.station-row { display: flex; align-items: center; gap: 10px; }
+.timeline { padding-left: 4px; max-height: 620px; overflow-y: auto; }
+.station-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .station-name { font-size: 14px; }
 .info-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; color: var(--muted); }
 .info-row strong { color: var(--text); }

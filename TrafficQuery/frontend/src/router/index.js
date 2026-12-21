@@ -19,12 +19,12 @@ const routes = [
     component: () => import('../layouts/UserLayout.vue'),
     meta: { requiresAuth: true },
     children: [
-      { path: '', name: 'home', component: () => import('../views/Home.vue') },
-      { path: 'query', name: 'query', component: () => import('../views/Query.vue') },
-      { path: 'lines/:id', name: 'line-detail', component: () => import('../views/LineDetail.vue') },
-      { path: 'favorites', name: 'favorites', component: () => import('../views/Favorites.vue'), meta: { requiresAuth: true } },
-      { path: 'history', name: 'history', component: () => import('../views/History.vue'), meta: { requiresAuth: true } },
-      { path: 'profile', name: 'profile', component: () => import('../views/Profile.vue'), meta: { requiresAuth: true } },
+      { path: '', name: 'home', component: () => import('../views/Home.vue'), meta: { title: '首页' } },
+      { path: 'query', name: 'query', component: () => import('../views/Query.vue'), meta: { title: '线路查询' } },
+      { path: 'lines/:id', name: 'line-detail', component: () => import('../views/LineDetail.vue'), meta: { title: '线路详情' } },
+      { path: 'favorites', name: 'favorites', component: () => import('../views/Favorites.vue'), meta: { requiresAuth: true, title: '我的收藏' } },
+      { path: 'history', name: 'history', component: () => import('../views/History.vue'), meta: { requiresAuth: true, title: '查询历史' } },
+      { path: 'profile', name: 'profile', component: () => import('../views/Profile.vue'), meta: { requiresAuth: true, title: '个人中心' } },
     ],
   },
   {

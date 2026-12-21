@@ -1,12 +1,5 @@
 <template>
   <div>
-    <div class="page-head">
-      <div>
-        <h2>个人中心</h2>
-        <p>账号信息与安全设置</p>
-      </div>
-    </div>
-
     <div class="profile-grid">
       <div class="card profile-card">
         <el-avatar :size="72" class="avatar">{{ initial }}</el-avatar>

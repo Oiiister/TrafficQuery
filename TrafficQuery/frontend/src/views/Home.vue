@@ -42,7 +42,32 @@
           <h2>线路概览</h2>
         </div>
       </div>
-      <div class="card empty-block">
+      <div v-if="lines.length" class="line-grid">
+        <div
+          v-for="line in lines"
+          :key="line.line_id"
+          class="line-card card"
+          @click="router.push('/lines/' + line.line_id)"
+        >
+          <div class="line-bar" :style="{ background: line.color || '#1677ff' }"></div>
+          <div class="line-body">
+            <div class="line-top">
+              <span class="line-name">{{ line.line_name }}</span>
+              <el-tag size="small" :color="line.color || '#1677ff'" effect="dark" style="border: none">
+                {{ line.station_count }} 站
+              </el-tag>
+            </div>
+            <div class="line-meta">
+              首班 {{ hhmm(line.first_time) }} · 末班 {{ hhmm(line.last_time) }}
+            </div>
+            <div class="line-stations">
+              {{ line.preview.join(' · ') }}<template v-if="line.station_count > line.preview.length"> …</template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="card empty-block">
         <el-empty description="暂无线路数据" />
       </div>
     </section>
@@ -50,15 +75,32 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { getLines, getStations } from '../api/metro'
 
 const router = useRouter()
 
-// 站点/线路数据待接入后端接口，先留空
+const lines = ref([])
 const stations = ref([])
 const hasStations = computed(() => stations.value.length > 0)
+
+function hhmm(value) {
+  return value ? String(value).slice(0, 5) : '—'
+}
+
+async function load() {
+  try {
+    const [lineRes, stationRes] = await Promise.all([getLines(), getStations()])
+    lines.value = lineRes.data || []
+    stations.value = (stationRes.data || []).map((item) => item.station_name)
+  } catch {
+    // 错误提示由 axios 拦截器统一处理
+  }
+}
+
+onMounted(load)
 
 const from = ref('')
 const to = ref('')
@@ -128,6 +170,15 @@ function goQuery() {
 .feature-icon.green { background: #e7f8ef; color: #16a34a; }
 .feature h3 { margin: 0 0 8px; font-size: 16px; }
 .feature p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.line-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.line-card { display: flex; overflow: hidden; cursor: pointer; transition: 0.2s; }
+.line-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12); }
+.line-bar { width: 6px; flex-shrink: 0; }
+.line-body { padding: 16px; flex: 1; min-width: 0; }
+.line-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.line-name { font-weight: 700; font-size: 16px; }
+.line-meta { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.line-stations { color: #9ca3af; font-size: 12px; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .empty-block { padding: 20px; }
 @media (max-width: 1000px) {
   .hero { grid-template-columns: 1fr; }

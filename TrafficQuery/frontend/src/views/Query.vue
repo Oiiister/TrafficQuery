@@ -1,12 +1,5 @@
 <template>
   <div class="query-page">
-    <div class="page-head">
-      <div>
-        <h2>线路查询</h2>
-        <p>输入起点和终点，支持直达、一次换乘、两次换乘</p>
-      </div>
-    </div>
-
     <div class="query-grid">
       <div class="form-card card">
         <div class="form-title">查询条件</div>
@@ -115,10 +108,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { getStations } from '../api/metro'
 
 const route = useRoute()
 
-// 站点与方案数据待接入后端接口，先留空
+// 站点来自后端；方案需等 journey 接口接入
 const stations = ref([])
 const hasStations = computed(() => stations.value.length > 0)
 
@@ -129,9 +123,15 @@ const searched = ref(false)
 const plans = ref([])
 const emptyHint = ref('')
 
-onMounted(() => {
+onMounted(async () => {
   from.value = String(route.query.from || '')
   to.value = String(route.query.to || '')
+  try {
+    const { data } = await getStations()
+    stations.value = (data || []).map((item) => item.station_name)
+  } catch {
+    // 错误提示由 axios 拦截器统一处理
+  }
 })
 
 function swap() {
