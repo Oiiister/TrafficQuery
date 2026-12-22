@@ -48,7 +48,7 @@ class User(Base):
         DateTime, nullable=False, server_default=text("CURRENT_TIMESTAMP"), comment="注册时间"
     )
 
-    favorites: Mapped[list["Favorite"]] = relationship(
+    query_logs: Mapped[list["QueryLog"]] = relationship(back_populates="user")
+    favorite_plans: Mapped[list["FavoritePlan"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
-    query_logs: Mapped[list["QueryLog"]] = relationship(back_populates="user")

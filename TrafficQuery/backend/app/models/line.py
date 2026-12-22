@@ -45,6 +45,3 @@ class Line(Base):
     line_stations: Mapped[list["LineStation"]] = relationship(
         back_populates="line", cascade="all, delete-orphan"
     )
-    favorites: Mapped[list["Favorite"]] = relationship(
-        back_populates="line", cascade="all, delete-orphan"
-    )

@@ -44,14 +44,24 @@ CREATE TABLE user (
 	CONSTRAINT uq_user_username UNIQUE (username)
 )CHARSET=utf8mb4 COMMENT='用户表（普通用户与管理员）' COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE favorite (
+CREATE TABLE favorite_plan (
+	favorite_id INTEGER UNSIGNED NOT NULL COMMENT '收藏编号' AUTO_INCREMENT, 
 	user_id INTEGER UNSIGNED NOT NULL COMMENT '用户', 
-	line_id INTEGER UNSIGNED NOT NULL COMMENT '线路', 
+	from_station_id INTEGER UNSIGNED NOT NULL COMMENT '起点站', 
+	to_station_id INTEGER UNSIGNED NOT NULL COMMENT '终点站', 
+	plan_type VARCHAR(20) NOT NULL COMMENT '方案类型：直达 / 一次换乘 / 2次换乘…', 
+	total_stops INTEGER UNSIGNED NOT NULL COMMENT '总站数' DEFAULT 0, 
+	minutes INTEGER UNSIGNED NOT NULL COMMENT '预计分钟' DEFAULT 0, 
+	transfers INTEGER UNSIGNED NOT NULL COMMENT '换乘次数' DEFAULT 0, 
+	signature VARCHAR(255) NOT NULL COMMENT '方案指纹（线路与换乘站序列），用于去重', 
+	plan_json TEXT NOT NULL COMMENT '方案分段快照（JSON 数组）', 
 	created_at DATETIME NOT NULL COMMENT '收藏时间' DEFAULT CURRENT_TIMESTAMP, 
-	PRIMARY KEY (user_id, line_id), 
+	PRIMARY KEY (favorite_id), 
+	CONSTRAINT uq_favplan_user_sig UNIQUE (user_id, signature), 
 	FOREIGN KEY(user_id) REFERENCES user (user_id) ON DELETE CASCADE, 
-	FOREIGN KEY(line_id) REFERENCES line (line_id) ON DELETE CASCADE
-)CHARSET=utf8mb4 COMMENT='用户收藏线路表' COLLATE utf8mb4_unicode_ci;
+	FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE RESTRICT, 
+	FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE RESTRICT
+)CHARSET=utf8mb4 COMMENT='用户收藏方案表' COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE line_station (
 	id INTEGER UNSIGNED NOT NULL COMMENT '自增主键' AUTO_INCREMENT, 
@@ -91,6 +101,8 @@ CREATE TABLE transfer (
 	FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE RESTRICT, 
 	FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE RESTRICT
 )CHARSET=utf8mb4 COMMENT='换乘关系表' COLLATE utf8mb4_unicode_ci;
+
+CREATE INDEX idx_favplan_user ON favorite_plan (user_id);
 
 CREATE INDEX idx_ls_station ON line_station (station_id);
 

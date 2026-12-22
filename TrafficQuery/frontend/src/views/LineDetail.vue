@@ -26,7 +26,6 @@
             首班 {{ hhmm(line.first_time) }} · 末班 {{ hhmm(line.last_time) }}
           </div>
         </div>
-        <el-button type="primary" plain @click="collect">收藏线路</el-button>
       </div>
 
       <div class="detail-grid">
@@ -117,9 +116,6 @@ async function load(id) {
 onMounted(() => load(route.params.id))
 watch(() => route.params.id, (id) => id && load(id))
 
-function collect() {
-  ElMessage.info('收藏功能待接入后端')
-}
 </script>
 
 <style scoped>

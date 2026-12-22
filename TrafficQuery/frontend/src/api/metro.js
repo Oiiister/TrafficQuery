@@ -24,3 +24,18 @@ export function planJourney(payload) {
 export function getHistory(params) {
   return http.get('/journey/history', { params })
 }
+
+/** 我收藏的方案 */
+export function getFavoritePlans() {
+  return http.get('/favorites/plans')
+}
+
+/** 收藏一条方案（幂等） */
+export function addFavoritePlan(payload) {
+  return http.post('/favorites/plans', payload)
+}
+
+/** 取消收藏方案 */
+export function removeFavoritePlan(favoriteId) {
+  return http.delete(`/favorites/plans/${favoriteId}`)
+}

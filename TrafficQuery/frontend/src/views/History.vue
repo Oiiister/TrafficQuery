@@ -11,9 +11,9 @@
         </template>
         <el-table-column prop="from" label="起点" />
         <el-table-column prop="to" label="终点" />
-        <el-table-column prop="time" label="查询时间" width="180" />
-        <el-table-column prop="count" label="方案数" width="100" />
-        <el-table-column label="操作" width="120">
+        <el-table-column prop="time" label="查询时间" width="180" align="center" />
+        <el-table-column prop="count" label="方案数" width="100" align="center" />
+        <el-table-column label="操作" width="120" align="center">
           <template #default="{ row }">
             <el-button text type="primary" @click="again(row)">再次查询</el-button>
           </template>

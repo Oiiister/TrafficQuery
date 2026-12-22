@@ -129,7 +129,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getStations, planJourney } from '../api/metro'
+import { addFavoritePlan, getStations, planJourney } from '../api/metro'
 
 const route = useRoute()
 
@@ -145,6 +145,8 @@ const loading = ref(false)
 const searched = ref(false)
 const plans = ref([])
 const emptyHint = ref('')
+// 当前结果的起终点 id，收藏方案时一起提交
+const resultIds = ref({ from: null, to: null })
 
 const transferOptions = [
   { label: '不限', value: 'all' },
@@ -206,6 +208,7 @@ async function search() {
 
     const { data } = await planJourney(payload)
     plans.value = data.plans || []
+    resultIds.value = { from: data.from_station_id, to: data.to_station_id }
     if (plans.value.length === 0) {
       emptyHint.value =
         maxTransfers.value === 0
@@ -219,8 +222,22 @@ async function search() {
   }
 }
 
-function collect() {
-  ElMessage.info('收藏功能待接入后端')
+async function collect(plan) {
+  if (!resultIds.value.from || !resultIds.value.to) return
+  try {
+    await addFavoritePlan({
+      from_station_id: resultIds.value.from,
+      to_station_id: resultIds.value.to,
+      type: plan.type,
+      total_stops: plan.total_stops,
+      minutes: plan.minutes,
+      transfers: plan.transfers,
+      segments: plan.segments,
+    })
+    ElMessage.success('已收藏该方案')
+  } catch {
+    // 错误提示由 axios 拦截器统一处理
+  }
 }
 </script>
 
