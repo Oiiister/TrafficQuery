@@ -52,3 +52,32 @@ def station_line_names(db: Session, station_ids: list[int]) -> dict[int, list[st
         if line_name not in names:
             names.append(line_name)
     return result
+
+
+def list_station_points(db: Session, direction: int = 0) -> list[tuple]:
+    """线路站序 + 坐标：返回 (line_id, seq, station_id, station_name, lat, lng)。"""
+    from app.models import Station
+
+    stmt = (
+        select(
+            LineStation.line_id,
+            LineStation.seq,
+            Station.station_id,
+            Station.station_name,
+            Station.lat,
+            Station.lng,
+        )
+        .join(Station, Station.station_id == LineStation.station_id)
+        .where(LineStation.direction == direction)
+        .order_by(LineStation.line_id, LineStation.seq)
+    )
+    return [tuple(row) for row in db.execute(stmt).all()]
+
+
+def list_transfers(db: Session) -> list[tuple]:
+    from app.models import Transfer
+
+    rows = db.execute(
+        select(Transfer.from_station_id, Transfer.to_station_id, Transfer.walk_minutes, Transfer.type)
+    ).all()
+    return [tuple(r) for r in rows]

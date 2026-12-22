@@ -5,9 +5,14 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_db
 from app.modules.line import service
-from app.modules.line.schema import LineDetailOut, LineOut
+from app.modules.line.schema import LineDetailOut, LineOut, NetworkOut
 
 router = APIRouter(prefix="/lines", tags=["线路"])
+
+
+@router.get("/network", response_model=NetworkOut, summary="整张线网（画图用）")
+def get_network(db: Session = Depends(get_db)) -> NetworkOut:
+    return service.get_network(db)
 
 
 @router.get("", response_model=list[LineOut], summary="线路列表")

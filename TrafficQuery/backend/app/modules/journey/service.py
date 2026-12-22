@@ -39,6 +39,7 @@ def _build_segments(net: repository.Network, steps: list[planner.Step]) -> list[
             while j < len(steps) and steps[j].kind == "ride" and steps[j].line_id == step.line_id:
                 stops += steps[j].stops
                 j += 1
+            station_ids = [steps[i].from_station] + [steps[k].to_station for k in range(i, j)]
             segments.append(
                 SegmentOut(
                     kind="ride",
@@ -47,6 +48,9 @@ def _build_segments(net: repository.Network, steps: list[planner.Step]) -> list[
                     color=net.line_color.get(step.line_id),
                     from_station=net.station_name.get(step.from_station, ""),
                     to_station=net.station_name.get(steps[j - 1].to_station, ""),
+                    from_station_id=step.from_station,
+                    to_station_id=steps[j - 1].to_station,
+                    station_ids=station_ids,
                     stops=stops,
                 )
             )
@@ -61,6 +65,8 @@ def _build_segments(net: repository.Network, steps: list[planner.Step]) -> list[
                     color=net.line_color.get(step.line_id),
                     from_station=net.station_name.get(step.from_station, ""),
                     to_station=net.station_name.get(step.to_station, ""),
+                    from_station_id=step.from_station,
+                    to_station_id=step.to_station,
                     walk_minutes=step.walk_minutes or planner.SAME_STATION_TRANSFER_MINUTES,
                     same_station=same,
                 )

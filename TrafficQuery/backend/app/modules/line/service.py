@@ -4,7 +4,15 @@ from sqlalchemy.orm import Session
 
 from app.models import Line
 from app.modules.line import repository
-from app.modules.line.schema import LineDetailOut, LineOut, StationInLine
+from app.modules.line.schema import (
+    LineDetailOut,
+    LineOut,
+    MapLineOut,
+    MapStationOut,
+    MapTransferOut,
+    NetworkOut,
+    StationInLine,
+)
 
 PREVIEW_SIZE = 3
 
@@ -60,3 +68,47 @@ def get_line_detail(db: Session, line_id: int) -> LineDetailOut | None:
 
     base = _to_out(line, rows)
     return LineDetailOut(**base.model_dump(), stations=stations)
+
+
+def get_network(db: Session) -> NetworkOut:
+    """整张线网（含站点坐标），供前端画地铁图。"""
+    lines = repository.list_lines(db)
+    rows = repository.list_station_points(db)
+
+    line_count_by_station: dict[int, int] = {}
+    for line_id, _seq, station_id, *_ in rows:
+        line_count_by_station[station_id] = line_count_by_station.get(station_id, 0) + 1
+
+    grouped: dict[int, list[MapStationOut]] = {}
+    for line_id, seq, station_id, name, lat, lng in rows:
+        grouped.setdefault(line_id, []).append(
+            MapStationOut(
+                seq=seq,
+                station_id=station_id,
+                station_name=name,
+                lat=float(lat) if lat is not None else None,
+                lng=float(lng) if lng is not None else None,
+                transfer=line_count_by_station.get(station_id, 0) > 1,
+            )
+        )
+
+    return NetworkOut(
+        lines=[
+            MapLineOut(
+                line_id=line.line_id,
+                line_name=line.line_name,
+                color=line.color,
+                stations=grouped.get(line.line_id, []),
+            )
+            for line in lines
+        ],
+        transfers=[
+            MapTransferOut(
+                from_station_id=from_id,
+                to_station_id=to_id,
+                walk_minutes=walk,
+                type=kind,
+            )
+            for from_id, to_id, walk, kind in repository.list_transfers(db)
+        ],
+    )

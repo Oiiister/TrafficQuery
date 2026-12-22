@@ -36,3 +36,33 @@ class LineDetailOut(LineOut):
     """线路详情：含完整上行站序。"""
 
     stations: list[StationInLine] = []
+
+
+class MapStationOut(BaseModel):
+    seq: int
+    station_id: int
+    station_name: str
+    lat: float | None = None
+    lng: float | None = None
+    transfer: bool = False
+
+
+class MapLineOut(BaseModel):
+    line_id: int
+    line_name: str
+    color: str | None = None
+    stations: list[MapStationOut] = []
+
+
+class MapTransferOut(BaseModel):
+    from_station_id: int
+    to_station_id: int
+    walk_minutes: int = 0
+    type: int = 0
+
+
+class NetworkOut(BaseModel):
+    """给前端地铁图用的整张线网。"""
+
+    lines: list[MapLineOut] = []
+    transfers: list[MapTransferOut] = []

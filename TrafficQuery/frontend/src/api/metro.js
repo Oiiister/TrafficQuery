@@ -39,3 +39,8 @@ export function addFavoritePlan(payload) {
 export function removeFavoritePlan(favoriteId) {
   return http.delete(`/favorites/plans/${favoriteId}`)
 }
+
+/** 整张线网（站点坐标 + 线路 + 虚拟换乘），画地铁图用 */
+export function getNetwork() {
+  return http.get('/lines/network')
+}

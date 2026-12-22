@@ -43,6 +43,10 @@ class SegmentOut(BaseModel):
     color: str | None = None
     from_station: str = ""
     to_station: str = ""
+    from_station_id: int | None = None
+    to_station_id: int | None = None
+    # 乘车段的完整站点序列（含起终点），前端画地图高亮时直接用
+    station_ids: list[int] = []
     stops: int = 0
     walk_minutes: int = 0
     # 换乘段专用：True=同站换乘，False=出站虚拟换乘
