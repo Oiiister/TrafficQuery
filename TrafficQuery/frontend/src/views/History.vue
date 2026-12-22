@@ -19,6 +19,17 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <div v-if="total > pageSize" class="pager">
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="total"
+          layout="prev, pager, next, jumper"
+          background
+          @current-change="load"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -30,6 +41,8 @@ import { getHistory } from '../api/metro'
 
 const router = useRouter()
 
+const pageSize = 10          // 每页 10 条
+const page = ref(1)
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
@@ -42,8 +55,17 @@ function formatTime(value) {
 async function load() {
   loading.value = true
   try {
-    const { data } = await getHistory({ limit: 50, offset: 0 })
+    const { data } = await getHistory({
+      limit: pageSize,
+      offset: (page.value - 1) * pageSize,
+    })
     total.value = data.total ?? 0
+    // 数据变少时（如换了账号）把页码拉回最后一页
+    const maxPage = Math.max(1, Math.ceil(total.value / pageSize))
+    if (page.value > maxPage) {
+      page.value = maxPage
+      return load()
+    }
     rows.value = (data.items || []).map((item) => ({
       query_id: item.query_id,
       from: item.from_station,
@@ -74,4 +96,5 @@ function again(row) {
   padding: 4px 6px 10px;
   font-size: 13px;
 }
+.pager { display: flex; justify-content: center; padding: 16px 0 6px; }
 </style>
