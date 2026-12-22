@@ -2,10 +2,10 @@
 
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
 
-from app.models import Line, LineStation, Station, Transfer
+from app.models import Line, LineStation, QueryLog, Station, Transfer
 
 
 @dataclass
@@ -61,3 +61,32 @@ def load_network(db: Session) -> Network:
         )
 
     return net
+
+
+def list_history(
+    db: Session, user_id: int, limit: int = 20, offset: int = 0
+) -> list[tuple]:
+    """某用户的查询历史（按时间倒序），返回 (query_id, 起点名, 终点名, 方案数, 时间)。"""
+    from_station = aliased(Station)
+    to_station = aliased(Station)
+    stmt = (
+        select(
+            QueryLog.query_id,
+            from_station.station_name,
+            to_station.station_name,
+            QueryLog.result_count,
+            QueryLog.query_time,
+        )
+        .join(from_station, from_station.station_id == QueryLog.from_station_id)
+        .join(to_station, to_station.station_id == QueryLog.to_station_id)
+        .where(QueryLog.user_id == user_id)
+        .order_by(QueryLog.query_time.desc(), QueryLog.query_id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    return [tuple(row) for row in db.execute(stmt).all()]
+
+
+def count_history(db: Session, user_id: int) -> int:
+    stmt = select(func.count()).select_from(QueryLog).where(QueryLog.user_id == user_id)
+    return int(db.scalar(stmt) or 0)

@@ -4,7 +4,14 @@ from sqlalchemy.orm import Session
 
 from app.models import QueryLog
 from app.modules.journey import planner, repository
-from app.modules.journey.schema import JourneyQuery, JourneyOut, PlanOut, SegmentOut
+from app.modules.journey.schema import (
+    HistoryItemOut,
+    HistoryOut,
+    JourneyOut,
+    JourneyQuery,
+    PlanOut,
+    SegmentOut,
+)
 
 # 不筛选时最多返回多少条方案（防止线路变多后方案爆炸）
 ALL_PLANS_CAP = 50
@@ -153,3 +160,20 @@ def plan_journey(
         to_station_id=to_id,
         plans=plans,
     )
+
+
+def list_history(db: Session, user_id: int, limit: int = 20, offset: int = 0) -> HistoryOut:
+    """当前用户的查询历史，按时间倒序分页。"""
+    rows = repository.list_history(db, user_id, limit=limit, offset=offset)
+    total = repository.count_history(db, user_id)
+    items = [
+        HistoryItemOut(
+            query_id=qid,
+            from_station=from_name,
+            to_station=to_name,
+            result_count=count,
+            query_time=when,
+        )
+        for qid, from_name, to_name, count, when in rows
+    ]
+    return HistoryOut(total=total, items=items)

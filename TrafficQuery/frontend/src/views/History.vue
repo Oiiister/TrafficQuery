@@ -1,6 +1,10 @@
 <template>
   <div>
-    <div class="card table-card">
+    <div class="card table-card" v-loading="loading">
+      <div class="table-head">
+        <span class="muted">共 {{ total }} 条查询记录</span>
+        <el-button text type="primary" :loading="loading" @click="load">刷新</el-button>
+      </div>
       <el-table :data="rows" style="width: 100%">
         <template #empty>
           <el-empty description="暂无查询记录" />
@@ -20,13 +24,41 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { getHistory } from '../api/metro'
 
 const router = useRouter()
 
-// 查询历史待接入后端接口，先留空
 const rows = ref([])
+const total = ref(0)
+const loading = ref(false)
+
+function formatTime(value) {
+  if (!value) return ''
+  return String(value).replace('T', ' ').slice(0, 19)
+}
+
+async function load() {
+  loading.value = true
+  try {
+    const { data } = await getHistory({ limit: 50, offset: 0 })
+    total.value = data.total ?? 0
+    rows.value = (data.items || []).map((item) => ({
+      query_id: item.query_id,
+      from: item.from_station,
+      to: item.to_station,
+      time: formatTime(item.query_time),
+      count: item.result_count,
+    }))
+  } catch {
+    // 错误提示由 axios 拦截器统一处理
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
 
 function again(row) {
   router.push({ name: 'query', query: { from: row.from, to: row.to } })
@@ -35,4 +67,11 @@ function again(row) {
 
 <style scoped>
 .table-card { padding: 10px 14px; }
+.table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 10px;
+  font-size: 13px;
+}
 </style>

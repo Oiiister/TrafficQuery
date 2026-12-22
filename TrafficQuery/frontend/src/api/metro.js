@@ -19,3 +19,8 @@ export function getStations(params) {
 export function planJourney(payload) {
   return http.post('/journey/plan', payload)
 }
+
+/** 我的查询历史 */
+export function getHistory(params) {
+  return http.get('/journey/history', { params })
+}

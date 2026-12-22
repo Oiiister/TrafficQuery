@@ -1,5 +1,6 @@
 """行程查询的请求与响应模型。"""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -62,3 +63,18 @@ class JourneyOut(BaseModel):
     from_station_id: int
     to_station_id: int
     plans: list[PlanOut] = []
+
+
+class HistoryItemOut(BaseModel):
+    """一条查询历史。"""
+
+    query_id: int
+    from_station: str
+    to_station: str
+    result_count: int
+    query_time: datetime
+
+
+class HistoryOut(BaseModel):
+    total: int
+    items: list[HistoryItemOut] = []
