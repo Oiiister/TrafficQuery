@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.modules.auth.router import router as auth_router
+from app.modules.journey.router import router as journey_router
 from app.modules.line.router import router as line_router
 from app.modules.station.router import router as station_router
 
@@ -34,3 +35,4 @@ def health() -> dict:
 app.include_router(auth_router)
 app.include_router(line_router)
 app.include_router(station_router)
+app.include_router(journey_router)
