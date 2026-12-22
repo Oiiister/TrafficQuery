@@ -6,6 +6,9 @@ from app.models import QueryLog
 from app.modules.journey import planner, repository
 from app.modules.journey.schema import JourneyQuery, JourneyOut, PlanOut, SegmentOut
 
+# 不筛选时最多返回多少条方案（防止线路变多后方案爆炸）
+ALL_PLANS_CAP = 50
+
 
 def _type_label(transfers: int) -> str:
     if transfers == 0:
@@ -95,12 +98,18 @@ def plan_journey(
     if from_id is None or to_id is None:
         raise ValueError("起点或终点不存在")
 
+    # 用户没筛选时：换乘次数不设限（最多换 L-1 次），方案数全给（内部留一个安全上限）
+    max_transfers = query.max_transfers
+    if max_transfers is None:
+        max_transfers = max(len(net.line_name) - 1, 0)
+    search_limit = query.limit or ALL_PLANS_CAP
+
     raw_plans = planner.search(
         net,
         from_id,
         to_id,
-        max_transfers=query.max_transfers,
-        limit=query.limit,
+        max_transfers=max_transfers,
+        limit=search_limit,
     )
 
     # 过滤“同一条线坐了两次”的绕路方案；若过滤后为空则保留原结果

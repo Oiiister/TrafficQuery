@@ -33,6 +33,22 @@
               <el-option v-for="s in stations" :key="s" :label="s" :value="s" />
             </el-select>
           </el-form-item>
+
+          <div class="option-row">
+            <el-form-item label="最多换乘">
+              <el-select v-model="maxTransfers" size="default" style="width: 100%">
+                <el-option v-for="opt in transferOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="排序依据">
+              <el-select v-model="sortBy" size="default" style="width: 100%">
+                <el-option label="总时间" value="minutes" />
+                <el-option label="总站数" value="stops" />
+                <el-option label="换乘次数" value="transfers" />
+              </el-select>
+            </el-form-item>
+          </div>
+
           <el-button
             type="primary"
             size="large"
@@ -53,15 +69,15 @@
         </div>
       </div>
 
-      <div class="result-area">
+      <div class="result-area" v-loading="loading">
         <div v-if="!searched" class="empty card">
           <el-icon class="empty-icon"><Search /></el-icon>
           <h3>选择起点和终点后开始查询</h3>
-          <p>结果会按“换乘次数 → 总站数 → 预计时间”排序</p>
+          <p>结果会按“总时间 / 总站数 / 换乘次数”排序</p>
         </div>
 
         <div v-else-if="plans.length === 0" class="empty card">
-          <el-empty description="暂无查询结果" />
+          <el-empty description="暂无换乘方案" />
           <p class="empty-hint">{{ emptyHint }}</p>
         </div>
 
@@ -71,25 +87,30 @@
             <span class="muted">{{ from }} → {{ to }}</span>
           </div>
 
-          <div v-for="plan in plans" :key="plan.id" class="plan-card card">
+          <div v-for="(plan, index) in plans" :key="index" class="plan-card card">
             <div class="plan-head">
-              <el-tag :type="plan.tagType" effect="light">{{ plan.type }}</el-tag>
+              <el-tag :type="tagType(plan.transfers)" effect="light">{{ plan.type }}</el-tag>
               <span class="plan-meta">
-                {{ plan.totalStops }} 站 · 约 {{ plan.minutes }} 分钟 · 换乘 {{ plan.transfers }} 次
+                {{ plan.total_stops }} 站 · 约 {{ plan.minutes }} 分钟 · 换乘 {{ plan.transfers }} 次
               </span>
             </div>
 
             <div class="segments">
-              <template v-for="(seg, index) in plan.segments" :key="index">
-                <div v-if="seg.line" class="segment">
+              <template v-for="(seg, i) in plan.segments" :key="i">
+                <div v-if="seg.kind === 'ride'" class="segment">
                   <span class="dot" :style="{ background: seg.color }"></span>
-                  <span class="line-name" :style="{ color: seg.color }">{{ seg.line }}</span>
-                  <span class="seg-text">{{ seg.from }} → {{ seg.to }}</span>
+                  <span class="line-name" :style="{ color: seg.color }">{{ seg.line_name }}</span>
+                  <span class="seg-text">{{ seg.from_station }} → {{ seg.to_station }}</span>
                   <span class="seg-stops">{{ seg.stops }} 站</span>
                 </div>
                 <div v-else class="transfer">
                   <el-icon><Switch /></el-icon>
-                  <span>{{ seg.transfer }}<template v-if="seg.walk"> · 步行约 {{ seg.walk }} 分钟</template></span>
+                  <span v-if="seg.same_station">
+                    同站换乘 · {{ seg.from_station }} · 约 {{ seg.walk_minutes }} 分钟
+                  </span>
+                  <span v-else>
+                    出站换乘 · {{ seg.from_station }} → {{ seg.to_station }} · 步行约 {{ seg.walk_minutes }} 分钟
+                  </span>
                 </div>
               </template>
             </div>
@@ -108,20 +129,36 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getStations } from '../api/metro'
+import { getStations, planJourney } from '../api/metro'
 
 const route = useRoute()
 
-// 站点来自后端；方案需等 journey 接口接入
 const stations = ref([])
 const hasStations = computed(() => stations.value.length > 0)
 
 const from = ref('')
 const to = ref('')
+const maxTransfers = ref('all')
+const sortBy = ref('minutes')
+
 const loading = ref(false)
 const searched = ref(false)
 const plans = ref([])
 const emptyHint = ref('')
+
+const transferOptions = [
+  { label: '不限', value: 'all' },
+  { label: '直达（不换乘）', value: 0 },
+  { label: '最多 1 次换乘', value: 1 },
+  { label: '最多 2 次换乘', value: 2 },
+  { label: '最多 3 次换乘', value: 3 },
+]
+
+function tagType(transfers) {
+  if (transfers === 0) return 'success'
+  if (transfers === 1) return 'warning'
+  return 'danger'
+}
 
 onMounted(async () => {
   from.value = String(route.query.from || '')
@@ -140,7 +177,7 @@ function swap() {
   to.value = tmp
 }
 
-function search() {
+async function search() {
   if (!hasStations.value) {
     ElMessage.info('暂无站点数据')
     return
@@ -153,11 +190,33 @@ function search() {
     ElMessage.warning('起点和终点不能相同')
     return
   }
+
   loading.value = true
   searched.value = true
   plans.value = []
-  emptyHint.value = '路线查询接口尚未接入'
-  loading.value = false
+  emptyHint.value = ''
+  try {
+    const payload = {
+      from_station: from.value,
+      to_station: to.value,
+      sort_by: sortBy.value,
+    }
+    // 用户没选“最多换乘”就不传，后端返回全部可行方案
+    if (maxTransfers.value !== 'all') payload.max_transfers = maxTransfers.value
+
+    const { data } = await planJourney(payload)
+    plans.value = data.plans || []
+    if (plans.value.length === 0) {
+      emptyHint.value =
+        maxTransfers.value === 0
+          ? '两站之间没有直达线路，可把“最多换乘”调成“不限”后再试'
+          : '当前线路网络下两站之间不可达'
+    }
+  } catch {
+    emptyHint.value = '查询失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 
 function collect() {
@@ -170,6 +229,7 @@ function collect() {
 .form-card { padding: 22px; }
 .form-title { font-weight: 700; margin-bottom: 14px; }
 .swap-line { display: flex; justify-content: center; margin: -6px 0 10px; }
+.option-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .search-btn { width: 100%; }
 .tips { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border); }
 .tip-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; }

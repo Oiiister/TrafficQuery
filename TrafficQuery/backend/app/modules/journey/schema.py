@@ -13,11 +13,16 @@ class JourneyQuery(BaseModel):
     from_station: str | None = None
     to_station: str | None = None
 
-    max_transfers: int = Field(default=2, ge=0, le=6, description="最多换乘次数")
+    # 不传 = 不做筛选，返回全部可行方案
+    max_transfers: int | None = Field(
+        default=None, ge=0, le=6, description="最多换乘次数，None=不限"
+    )
     sort_by: Literal["minutes", "stops", "transfers"] = Field(
         default="minutes", description="排序依据：总时间 / 总站数 / 换乘次数"
     )
-    limit: int = Field(default=3, ge=1, le=10, description="最多返回几个方案")
+    limit: int | None = Field(
+        default=None, ge=1, le=50, description="最多返回几个方案，None=全部"
+    )
 
     @model_validator(mode="after")
     def _check_endpoints(self) -> "JourneyQuery":

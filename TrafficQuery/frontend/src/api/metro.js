@@ -14,3 +14,8 @@ export function getLineDetail(lineId) {
 export function getStations(params) {
   return http.get('/stations', { params })
 }
+
+/** 路线查询：直达 / 一次换乘 / 多次换乘 */
+export function planJourney(payload) {
+  return http.post('/journey/plan', payload)
+}
