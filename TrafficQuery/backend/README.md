@@ -123,6 +123,15 @@ python -m app.scripts.migrate_station_management
 
 迁移会为站点增加启用/停用状态，并为查询历史和收藏增加站名快照，使站点物理删除后历史记录仍可展示。
 
+启用站点数据变更日志（可重复执行）：
+
+```bash
+cd backend
+python -m app.scripts.migrate_station_change_log
+```
+
+该迁移会创建 `station_change_log` 表，并在 `station` 表上创建新增、更新、删除三个触发器。注意：`sql/02_seed.sql` 会重建 `station` 表，执行全量 seed 后需要重新运行此迁移以恢复触发器。
+
 默认管理员：`admin / admin123`（BCrypt 哈希存储，role=1）。
 
 ## 认证接口

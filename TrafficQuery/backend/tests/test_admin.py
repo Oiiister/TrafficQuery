@@ -1,6 +1,8 @@
 """管理员站点 CRUD、删除后网络刷新与历史快照测试。"""
 
-from sqlalchemy import select
+import json
+
+from sqlalchemy import select, text
 
 from app.models import (
     FavoritePlan,
@@ -12,6 +14,7 @@ from app.models import (
     User,
 )
 from app.modules.journey import repository
+from app.scripts.migrate_station_change_log import migrate as migrate_change_log
 
 
 def _add_station(db, name: str, status: int = 1) -> Station:
@@ -82,6 +85,78 @@ def test_admin_station_crud_and_status(client, admin_headers):
     )
     assert deleted.status_code == 200
     assert client.get("/stations").json() == []
+
+
+def test_network_exposes_station_status(db, client):
+    line = _add_line(db)
+    active = _add_station(db, "启用站", status=1)
+    disabled = _add_station(db, "停用站", status=0)
+    for seq, station in enumerate((active, disabled), start=1):
+        db.add(
+            LineStation(
+                line_id=line.line_id,
+                station_id=station.station_id,
+                direction=0,
+                seq=seq,
+            )
+        )
+    db.commit()
+
+    response = client.get("/lines/network")
+    assert response.status_code == 200
+    stations = response.json()["lines"][0]["stations"]
+    assert {item["station_name"]: item["status"] for item in stations} == {
+        "启用站": 1,
+        "停用站": 0,
+    }
+
+
+def test_station_change_log_triggers(db, test_engine):
+    migrate_change_log(test_engine)
+    db.execute(text("DELETE FROM station_change_log"))
+    db.commit()
+
+    station = _add_station(db, "日志站", status=1)
+    db.commit()
+    station_id = station.station_id
+
+    station.station_name = "日志站改名"
+    db.commit()
+    station.status = 0
+    db.commit()
+    station.status = 1
+    db.commit()
+
+    # 没有实际字段变化时，触发器不应重复写日志。
+    db.execute(
+        text("UPDATE station SET station_name = station_name WHERE station_id = :id"),
+        {"id": station_id},
+    )
+    db.commit()
+
+    db.delete(station)
+    db.commit()
+
+    rows = db.execute(
+        text(
+            "SELECT action, changed_fields, old_data, new_data "
+            "FROM station_change_log ORDER BY log_id"
+        )
+    ).mappings().all()
+    assert [row["action"] for row in rows] == [
+        "INSERT",
+        "UPDATE",
+        "DISABLE",
+        "ENABLE",
+        "DELETE",
+    ]
+    assert rows[1]["changed_fields"] == "station_name"
+    assert rows[2]["changed_fields"] == "status"
+    assert rows[3]["changed_fields"] == "status"
+    assert json.loads(rows[1]["old_data"])["station_name"] == "日志站"
+    assert json.loads(rows[1]["new_data"])["station_name"] == "日志站改名"
+    assert json.loads(rows[4]["old_data"])["station_name"] == "日志站改名"
+    assert rows[4]["new_data"] is None
 
 
 def test_delete_station_refreshes_line_and_keeps_snapshots(

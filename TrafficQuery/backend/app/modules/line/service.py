@@ -80,12 +80,13 @@ def get_network(db: Session) -> NetworkOut:
         line_count_by_station[station_id] = line_count_by_station.get(station_id, 0) + 1
 
     grouped: dict[int, list[MapStationOut]] = {}
-    for line_id, seq, station_id, name, lat, lng in rows:
+    for line_id, seq, station_id, name, status, lat, lng in rows:
         grouped.setdefault(line_id, []).append(
             MapStationOut(
                 seq=seq,
                 station_id=station_id,
                 station_name=name,
+                status=status,
                 lat=float(lat) if lat is not None else None,
                 lng=float(lng) if lng is not None else None,
                 transfer=line_count_by_station.get(station_id, 0) > 1,

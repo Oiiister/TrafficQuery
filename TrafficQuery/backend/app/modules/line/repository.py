@@ -55,7 +55,7 @@ def station_line_names(db: Session, station_ids: list[int]) -> dict[int, list[st
 
 
 def list_station_points(db: Session, direction: int = 0) -> list[tuple]:
-    """线路站序 + 坐标：返回 (line_id, seq, station_id, station_name, lat, lng)。"""
+    """线路站序 + 坐标：返回 (line_id, seq, station_id, station_name, status, lat, lng)。"""
     from app.models import Station
 
     stmt = (
@@ -64,6 +64,7 @@ def list_station_points(db: Session, direction: int = 0) -> list[tuple]:
             LineStation.seq,
             Station.station_id,
             Station.station_name,
+            Station.status,
             Station.lat,
             Station.lng,
         )

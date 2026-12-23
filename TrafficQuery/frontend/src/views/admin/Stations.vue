@@ -38,7 +38,7 @@
           </template>
           <template #default="{ row }">
             <div v-if="row.lines?.length" class="line-list line-column-label">
-              <el-tag v-for="name in row.lines" :key="name" size="small" effect="plain">
+              <el-tag v-for="name in row.lines" :key="name" size="small" effect="plain" :disable-transitions="true">
                 {{ name }}
               </el-tag>
             </div>

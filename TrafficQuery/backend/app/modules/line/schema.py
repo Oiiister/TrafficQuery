@@ -42,6 +42,7 @@ class MapStationOut(BaseModel):
     seq: int
     station_id: int
     station_name: str
+    status: int = 1
     lat: float | None = None
     lng: float | None = None
     transfer: bool = False

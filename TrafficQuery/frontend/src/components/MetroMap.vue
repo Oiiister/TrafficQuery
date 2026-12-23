@@ -96,10 +96,11 @@
               :r="stationRadius(st)"
               :fill="stationFill(st)"
               :stroke="stationStroke(st)"
-              :stroke-width="activeStationIds.has(st.id) ? 2 : st.transfer ? 1.7 : 1.3"
+              :stroke-width="stationStrokeWidth(st)"
+              :stroke-dasharray="stationDash(st)"
               :opacity="stationOpacity(st)"
             >
-              <title>{{ st.name }}</title>
+              <title>{{ st.status === 0 ? `${st.name}（停用）` : st.name }}</title>
             </circle>
           </g>
 
@@ -122,7 +123,7 @@
               :y="lb.y"
               :text-anchor="lb.anchor"
               dominant-baseline="middle"
-              :class="['label', { strong: lb.strong }]"
+              :class="['label', { strong: lb.strong, disabled: lb.disabled }]"
             >
               {{ lb.name }}
             </text>
@@ -160,7 +161,13 @@
       </svg>
 
       <div v-if="hovered" class="map-tip" :style="{ left: hovered.x + 'px', top: hovered.y + 'px' }">
-        {{ hovered.name }}
+        <div class="map-tip-title">
+          <span>{{ hovered.name }}</span>
+          <span v-if="hovered.disabled" class="map-tip-badge">停用</span>
+        </div>
+        <div v-if="hovered.disabled" class="map-tip-note">
+          可乘车经过、可作为起终点，不可在此换乘
+        </div>
       </div>
 
       <div class="map-legend">
@@ -172,6 +179,7 @@
         >{{ line.line_name }}</span>
         <span class="legend-note"><i class="legend-transfer"></i>换乘站</span>
         <span class="legend-note"><i class="legend-walk"></i>出站换乘</span>
+        <span class="legend-note"><i class="legend-disabled"></i>停用站（可经过，不可换乘）</span>
         <span class="legend-hint">滚轮缩放 · 拖动平移</span>
       </div>
     </template>
@@ -306,6 +314,7 @@ function showTip(station, evt) {
   const r = el.getBoundingClientRect()
   hovered.value = {
     name: station.name,
+    disabled: station.status === 0,
     x: r.left + r.width / 2 - wrap.left,
     y: r.top + r.height / 2 - wrap.top,
   }
@@ -329,6 +338,7 @@ const stationMap = computed(() => {
           x: p.x(s.lng),
           y: p.y(s.lat),
           transfer: s.transfer,
+          status: s.status ?? 1,
           color: line.color || '#1677ff',
         })
       }
@@ -466,7 +476,7 @@ const linePoints = computed(() => {
 const labelIds = computed(() => {
   const ids = new Set(terminusIds.value)
   for (const st of stationList.value) {
-    if (st.transfer) ids.add(st.id)
+    if (st.transfer || st.status === 0) ids.add(st.id)
   }
   for (const seg of props.activePlan?.segments || []) {
     if (seg.from_station_id) ids.add(seg.from_station_id)
@@ -501,14 +511,16 @@ const labels = computed(() => {
     !dots.some((d) => hit(d, rect)) &&
     !hitsLine(rect)
 
-  const priority = (st) => (activeStationIds.value.has(st.id) ? 3 : st.transfer ? 2 : 1)
+  const priority = (st) =>
+    activeStationIds.value.has(st.id) ? 3 : st.status === 0 ? 2.5 : st.transfer ? 2 : 1
   const targets = stationList.value
     .filter((st) => labelIds.value.has(st.id))
     .sort((a, b) => priority(b) - priority(a))
 
   const out = []
   for (const st of targets) {
-    const w = st.name.length * FONT + 4
+    const name = st.status === 0 ? `${st.name}（停用）` : st.name
+    const w = name.length * FONT + 4
     const cands = []
 
     cands.push(
@@ -528,11 +540,12 @@ const labels = computed(() => {
       placed.push(rect)
       out.push({
         id: st.id,
-        name: st.name,
+        name,
         x,
         y: y + H_LABEL / 2,
         anchor: 'start',
         strong: activeStationIds.value.has(st.id),
+        disabled: st.status === 0,
       })
       done = true
       break
@@ -554,11 +567,12 @@ const labels = computed(() => {
         placed.push(rect)
         out.push({
           id: st.id,
-          name: st.name,
+          name,
           x,
           y: y + H_LABEL / 2,
           anchor: 'start',
           strong: activeStationIds.value.has(st.id),
+          disabled: st.status === 0,
           leader: { x1: st.x, y1: st.y, x2: right ? x : x + w, y2: cy },
         })
         break outer
@@ -578,12 +592,21 @@ function stationRadius(st) {
   // 高亮不再放大圆点，保持原来的大小
   return st.transfer ? 4.4 : 3.2
 }
-function stationFill() {
-  // 高亮时也保持白色圆点，不再涂黑
-  return '#ffffff'
+function stationFill(st) {
+  // 高亮时也保持白色圆点；停用站用浅灰底区分
+  return st.status === 0 ? '#f3f4f6' : '#ffffff'
 }
 function stationStroke(st) {
+  if (st.status === 0) return '#9ca3af'
   return st.transfer ? '#111827' : st.color
+}
+function stationDash(st) {
+  return st.status === 0 ? '2.2 2' : undefined
+}
+function stationStrokeWidth(st) {
+  if (activeStationIds.value.has(st.id)) return 2
+  if (st.status === 0) return 1.7
+  return st.transfer ? 1.7 : 1.3
 }
 function stationOpacity(st) {
   if (!hasActive.value) return 1
@@ -621,13 +644,30 @@ function stationOpacity(st) {
   background: rgba(17, 24, 39, 0.92);
   color: #fff;
   font-size: 12px;
-  line-height: 1;
-  padding: 5px 8px;
+  line-height: 1.35;
+  padding: 8px 10px;
   border-radius: 6px;
-  white-space: nowrap;
   pointer-events: none;
   z-index: 3;
 }
+.map-tip-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.map-tip-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #6b7280;
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.map-tip-note { margin-top: 3px; color: #d1d5db; font-size: 11px; white-space: nowrap; }
 .map-tip::after {
   content: '';
   position: absolute;
@@ -648,6 +688,7 @@ function stationOpacity(st) {
   stroke-linejoin: round;
 }
 .label.strong { fill: #111827; font-weight: 700; font-size: 10.5px; }
+.label.disabled { fill: #9ca3af; font-weight: 600; }
 .badge-text { font-size: 11px; fill: #ffffff; font-weight: 700; pointer-events: none; }
 .map-empty { flex: 1; display: grid; place-items: center; }
 .map-legend {
@@ -677,5 +718,9 @@ function stationOpacity(st) {
 }
 .legend-walk {
   width: 14px; height: 0; border-top: 3px dashed #d97706; display: inline-block;
+}
+.legend-disabled {
+  width: 11px; height: 11px; border-radius: 50%;
+  border: 1.5px dashed #9ca3af; background: #f3f4f6; display: inline-block;
 }
 </style>
