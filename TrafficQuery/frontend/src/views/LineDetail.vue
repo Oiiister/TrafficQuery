@@ -1,5 +1,5 @@
 <template>
-  <div class="line-detail" v-loading="loading">
+  <div class="line-detail page-fill" v-loading="loading">
     <div v-if="!line" class="card empty-card">
       <el-empty description="线路不存在或加载失败" />
       <div class="empty-actions">
@@ -119,20 +119,21 @@ watch(() => route.params.id, (id) => id && load(id))
 </script>
 
 <style scoped>
-.line-hero { display: flex; align-items: center; gap: 18px; padding: 22px 24px; margin-bottom: 20px; }
+.line-hero { flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 22px 24px; margin-bottom: 20px; }
 .line-color { width: 8px; height: 52px; border-radius: 999px; }
 .line-head-info { flex: 1; }
 .line-title { display: flex; align-items: center; gap: 12px; }
 .line-title .name { font-size: 24px; font-weight: 800; }
 .line-sub { color: var(--muted); font-size: 12px; margin-top: 6px; }
-.detail-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
-.station-card, .side-card { padding: 22px; }
+.detail-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: stretch; }
+.station-card, .side-card { padding: 22px; min-height: 0; display: flex; flex-direction: column; }
 .card-title { font-weight: 700; margin-bottom: 18px; }
 .station-list {
   list-style: none;
   margin: 0;
   padding: 0 4px 0 0;
-  max-height: 620px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 .station-item {
@@ -170,7 +171,7 @@ watch(() => route.params.id, (id) => id && load(id))
 .info-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; color: var(--muted); }
 .info-row strong { color: var(--text); }
 .back-btn { width: 100%; }
-.empty-card { padding: 40px; }
+.empty-card { flex: 1; padding: 40px; display: flex; flex-direction: column; justify-content: center; }
 .empty-actions { text-align: center; margin-top: 8px; }
-@media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .detail-grid { flex: none; grid-template-columns: 1fr; } .station-list { max-height: 520px; } }
 </style>

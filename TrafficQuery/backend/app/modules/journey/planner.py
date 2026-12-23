@@ -123,14 +123,16 @@ def search(
         if station in net.disabled_stations:
             continue
 
-        # ② 同站换乘
-        for other in net.station_lines.get(station, []):
-            if other == line_id:
-                continue
-            step = Step("transfer_same", station, station, other,
-                        SAME_STATION_TRANSFER_MINUTES)
-            push((station, other, t + 1, TRANSFER),
-                 (minutes + SAME_STATION_TRANSFER_MINUTES, stops, used + 1), key, step)
+        # 起点已直接初始化所有经过线路，不能在起点再生成无意义的同站换乘
+        if station != from_station:
+            # ② 同站换乘
+            for other in net.station_lines.get(station, []):
+                if other == line_id:
+                    continue
+                step = Step("transfer_same", station, station, other,
+                            SAME_STATION_TRANSFER_MINUTES)
+                push((station, other, t + 1, TRANSFER),
+                     (minutes + SAME_STATION_TRANSFER_MINUTES, stops, used + 1), key, step)
 
         # ③ 出站虚拟换乘
         for target, walk in net.walk_transfer.get(station, []):

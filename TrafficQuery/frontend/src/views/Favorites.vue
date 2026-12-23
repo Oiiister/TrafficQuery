@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page-fill">
     <div class="card table-card" v-loading="loading">
       <div class="table-head">
         <span class="muted">共 {{ rows.length }} 个收藏方案</span>

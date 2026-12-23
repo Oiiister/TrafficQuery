@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page-fill">
     <div class="card table-card" v-loading="loading">
       <div class="table-head">
         <span class="muted">共 {{ total }} 条查询记录</span>
@@ -110,5 +110,5 @@ function canQueryAgain(row) {
   padding: 4px 6px 10px;
   font-size: 13px;
 }
-.pager { display: flex; justify-content: center; padding: 16px 0 6px; }
+.pager { display: flex; justify-content: center; padding: 16px 0 6px; flex-shrink: 0; }
 </style>

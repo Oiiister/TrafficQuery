@@ -68,3 +68,15 @@ def test_transfer_is_available_after_station_enabled():
     assert plans
     assert plans[0].transfers == 1
     assert any(step.kind == "transfer_same" for step in plans[0].steps)
+
+
+def test_no_same_station_transfer_at_origin():
+    net = _transfer_network()
+
+    plans = search(net, 2, 3, max_transfers=2, limit=3)
+
+    assert plans
+    assert all(
+        not (plan.steps and plan.steps[0].kind == "transfer_same")
+        for plan in plans
+    )

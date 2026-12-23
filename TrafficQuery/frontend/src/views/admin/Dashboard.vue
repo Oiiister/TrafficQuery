@@ -1,5 +1,5 @@
 <template>
-  <div v-loading="loading">
+  <div class="page-fill" v-loading="loading">
     <div class="dashboard-head">
       <div>
         <h2>数据概览</h2>
@@ -40,7 +40,7 @@
       </div>
     </div>
 
-    <div class="chart-grid">
+    <div ref="chartGridRef" class="chart-grid">
       <div class="card chart-card">
         <div class="chart-title">各线路站点数</div>
         <div ref="lineChartRef" class="chart" v-show="overview.line_stations.length"></div>
@@ -78,8 +78,10 @@ const overview = reactive({
 
 const lineChartRef = ref(null)
 const trendChartRef = ref(null)
+const chartGridRef = ref(null)
 let lineChart = null
 let trendChart = null
+let chartResizeObserver = null
 
 function renderCharts() {
   if (!lineChart && lineChartRef.value) {
@@ -187,10 +189,15 @@ function resizeCharts() {
 onMounted(async () => {
   await load()
   window.addEventListener('resize', resizeCharts)
+  if (window.ResizeObserver && chartGridRef.value) {
+    chartResizeObserver = new ResizeObserver(resizeCharts)
+    chartResizeObserver.observe(chartGridRef.value)
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeCharts)
+  chartResizeObserver?.disconnect()
   lineChart?.dispose()
   trendChart?.dispose()
 })
@@ -216,10 +223,10 @@ onBeforeUnmount(() => {
 .stat-card strong { display: block; font-size: 24px; }
 .stat-card span { color: var(--muted); font-size: 12px; }
 .stat-card small { display: block; margin-top: 3px; color: #9ca3af; font-size: 11px; }
-.chart-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
-.chart-card { padding: 18px 20px; min-height: 380px; }
+.chart-grid { flex: 1; min-height: 380px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.chart-card { padding: 18px 20px; min-height: 0; display: flex; flex-direction: column; }
 .chart-title { font-weight: 700; margin-bottom: 8px; }
-.chart { width: 100%; height: 310px; }
+.chart { width: 100%; flex: 1; min-height: 280px; }
 @media (max-width: 1100px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .chart-grid { grid-template-columns: 1fr; }

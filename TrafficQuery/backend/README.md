@@ -132,6 +132,17 @@ python -m app.scripts.migrate_station_change_log
 
 该迁移会创建 `station_change_log` 表，并在 `station` 表上创建新增、更新、删除三个触发器。注意：`sql/02_seed.sql` 会重建 `station` 表，执行全量 seed 后需要重新运行此迁移以恢复触发器。
 
+启用用户、线路、线路站点和换乘数据变更日志（可重复执行）：
+
+```bash
+cd backend
+python -m app.scripts.migrate_admin_change_logs
+```
+
+该迁移会创建 `user_change_log`、`line_change_log`、`line_station_change_log`、`transfer_change_log` 四张日志表，并为对应业务表创建 12 个触发器。日志只记录数据变化，不记录管理员身份；用户密码只记录是否发生变化，不保存 `password_hash`。
+
+执行 `sql/02_seed.sql` 全量初始化后，重新运行以上两个迁移脚本即可恢复触发器。
+
 默认管理员：`admin / admin123`（BCrypt 哈希存储，role=1）。
 
 ## 认证接口

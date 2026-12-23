@@ -1,5 +1,5 @@
 <template>
-  <div class="home">
+  <div class="home page-fill">
     <!--section class="hero"-->
       <div class="quick-card card">
         <div class="quick-title">快速查询</div>
@@ -168,14 +168,14 @@ function goQuery() {
 }
 .hero-copy h1 { font-size: 40px; margin: 0 0 14px; line-height: 1.2; }
 .hero-copy p { margin: 0; max-width: 560px; color: rgba(255, 255, 255, 0.78); line-height: 1.8; }
-.quick-card { background: #fff; color: var(--text); padding: 24px; align-self: center; }
+.quick-card { background: #fff; color: var(--text); padding: 24px; align-self: stretch; width: 100%; }
 .quick-title { font-weight: 700; margin-bottom: 16px; }
 .quick-row { display: flex; align-items: center; gap: 8px; }
 .quick-row .el-select { flex: 1; }
 .swap { flex-shrink: 0; }
 .quick-btn { width: 100%; margin-top: 16px; }
 .quick-hint { margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; }
-.section { margin-top: 30px; }
+.section { flex: 1; min-height: 0; margin-top: 30px; display: flex; flex-direction: column; }
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .feature { padding: 22px; }
 .feature-icon {
@@ -187,7 +187,7 @@ function goQuery() {
 .feature-icon.green { background: #e7f8ef; color: #16a34a; }
 .feature h3 { margin: 0 0 8px; font-size: 16px; }
 .feature p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
-.line-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.line-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: minmax(130px, max-content); align-content: start; gap: 16px; }
 .line-card { display: flex; overflow: hidden; cursor: pointer; transition: 0.2s; }
 .line-card:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12); }
 .line-bar { width: 6px; flex-shrink: 0; }
@@ -207,7 +207,7 @@ function goQuery() {
   text-overflow: ellipsis;
 }
 .route-arrow { color: #9ca3af; font-size: 13px; }
-.empty-block { padding: 20px; }
+.empty-block { flex: 1; display: grid; place-items: center; padding: 20px; }
 @media (max-width: 1000px) {
   .hero { grid-template-columns: 1fr; }
   .features { grid-template-columns: repeat(2, 1fr); }

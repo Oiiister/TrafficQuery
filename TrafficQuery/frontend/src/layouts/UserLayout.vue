@@ -34,9 +34,23 @@
         <el-menu-item index="/profile">
           <el-icon><User /></el-icon><template #title>个人中心</template>
         </el-menu-item>
-        <el-menu-item v-if="auth.isAdmin" index="/admin/dashboard">
-          <el-icon><DataLine /></el-icon><template #title>管理后台</template>
-        </el-menu-item>
+        <el-menu-item-group v-if="auth.isAdmin" title="管理后台">
+          <el-menu-item index="/admin/dashboard">
+            <el-icon><DataLine /></el-icon><template #title>数据概览</template>
+          </el-menu-item>
+          <el-menu-item index="/admin/users">
+            <el-icon><User /></el-icon><template #title>用户管理</template>
+          </el-menu-item>
+          <el-menu-item index="/admin/lines">
+            <el-icon><Guide /></el-icon><template #title>线路管理</template>
+          </el-menu-item>
+          <el-menu-item index="/admin/stations">
+            <el-icon><Location /></el-icon><template #title>站点管理</template>
+          </el-menu-item>
+          <el-menu-item index="/admin/transfers">
+            <el-icon><Switch /></el-icon><template #title>换乘管理</template>
+          </el-menu-item>
+        </el-menu-item-group>
       </el-menu>
 
       <div class="collapse-row" :title="collapsed ? '展开侧栏' : '收起侧栏'" @click="toggle">
@@ -76,7 +90,7 @@
       <header class="user-header">
         <div>
           <div class="user-title">{{ pageTitle }}</div>
-          <div class="user-sub">城市地铁查询系统</div>
+          <div class="user-sub">{{ pageSub }}</div>
         </div>
       </header>
 
@@ -107,6 +121,9 @@ const collapsed = ref(localStorage.getItem(STORAGE_KEY) === '1')
 watch(collapsed, (value) => localStorage.setItem(STORAGE_KEY, value ? '1' : '0'))
 
 const pageTitle = computed(() => route.meta.title || '首页')
+const pageSub = computed(() =>
+  route.path.startsWith('/admin') ? '城市地铁查询系统 · 管理后台' : '城市地铁查询系统',
+)
 const initial = computed(() => (auth.user?.username || 'U').slice(0, 1).toUpperCase())
 
 function toggle() {
@@ -124,7 +141,7 @@ function onCommand(command) {
 </script>
 
 <style scoped>
-.user-layout { min-height: 100%; display: flex; background: var(--bg); }
+.user-layout { height: 100vh; display: flex; background: var(--bg); overflow: hidden; }
 .sidebar {
   width: 220px;
   flex-shrink: 0;
@@ -132,7 +149,8 @@ function onCommand(command) {
   color: #cbd5e1;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
   position: sticky;
   top: 0;
   transition: width 0.2s ease;
@@ -176,8 +194,15 @@ function onCommand(command) {
 .sidebar.collapsed .collapse-row { justify-content: center; padding: 11px 0; }
 
 .sidebar.collapsed .side-brand { justify-content: center; padding: 18px 0 14px; gap: 6px; }
-.side-menu { border-right: none; flex: 1; overflow-x: hidden; }
+.side-menu { border-right: none; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; }
 .side-menu:not(.el-menu--collapse) { width: 220px; }
+.side-menu :deep(.el-menu-item-group__title) {
+  padding: 14px 18px 6px;
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.sidebar.collapsed .side-menu :deep(.el-menu-item-group__title) { display: none; }
 .side-user-dropdown { display: block; width: 100%; }
 .side-user {
   display: flex;
@@ -201,7 +226,7 @@ function onCommand(command) {
 .side-user-role { font-size: 11px; color: #64748b; }
 .side-user-arrow { font-size: 12px; color: #64748b; }
 .avatar { background: linear-gradient(135deg, #1677ff, #38bdf8); color: #fff; font-weight: 700; flex-shrink: 0; }
-.user-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.user-main { flex: 1; min-width: 0; min-height: 0; height: 100vh; display: flex; flex-direction: column; }
 .user-header {
   height: 68px;
   padding: 0 26px;
@@ -214,7 +239,7 @@ function onCommand(command) {
 }
 .user-title { font-size: 18px; font-weight: 700; }
 .user-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.user-content { padding: 24px 26px 40px; width: 100%; max-width: none; }
+.user-content { padding: 20px 24px; width: 100%; min-height: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 @media (max-width: 860px) {
   .sidebar { width: 64px; }
   .user-content { padding: 18px 14px 30px; }

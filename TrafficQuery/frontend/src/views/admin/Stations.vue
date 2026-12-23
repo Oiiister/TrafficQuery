@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page-fill">
     <div class="page-head">
       <div class="head-actions">
         <el-input v-model="keyword" placeholder="搜索站名" clearable style="width: 220px">
@@ -329,5 +329,5 @@ onMounted(load)
   font-size: 12px;
   line-height: 1.6;
 }
-.pager { display: flex; justify-content: center; padding: 18px 0 6px; }
+.pager { display: flex; justify-content: center; padding: 18px 0 6px; flex-shrink: 0; }
 </style>

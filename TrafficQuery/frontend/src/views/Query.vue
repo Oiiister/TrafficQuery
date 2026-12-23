@@ -1,5 +1,5 @@
 <template>
-  <div class="query-page">
+  <div class="query-page page-fill">
     <!-- ① 查询条件：一行放在最顶端 -->
     <div class="card query-bar">
       <div class="field">
@@ -279,7 +279,9 @@ async function collect(plan) {
 </script>
 
 <style scoped>
+.query-page { min-height: 620px; }
 .query-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   gap: 12px;
@@ -294,9 +296,9 @@ async function collect(plan) {
 .search-btn { height: 32px; margin-left: 4px; }
 .reset-btn { height: 32px; }
 
-.query-body { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: stretch; }
-.plans-pane { padding: 16px 18px; height: 600px; overflow-y: auto; }
-.map-pane { padding: 10px 12px; height: 600px; display: flex; }
+.query-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.plans-pane { padding: 16px 18px; height: auto; min-height: 0; overflow-y: auto; }
+.map-pane { padding: 10px 12px; height: auto; min-height: 0; display: flex; }
 
 .empty { padding: 40px 10px; text-align: center; }
 .empty-icon { font-size: 40px; color: #c7d2fe; }
@@ -332,8 +334,9 @@ async function collect(plan) {
 .pager { display: flex; justify-content: center; padding: 6px 0 2px; }
 
 @media (max-width: 1100px) {
-  .query-body { grid-template-columns: 1fr; }
-  .plans-pane, .map-pane { height: auto; }
-  .map-pane { min-height: 420px; }
+  .query-page { min-height: 0; }
+  .query-body { flex: none; grid-template-columns: 1fr; }
+  .plans-pane { min-height: 420px; max-height: 70vh; }
+  .map-pane { min-height: 480px; }
 }
 </style>

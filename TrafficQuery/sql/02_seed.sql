@@ -12,6 +12,8 @@
 -- =====================================================================
 SET NAMES utf8mb4;
 USE traffic_query;
+SET @skip_station_change_log = 1;
+SET @skip_change_log = 1;
 
 -- ############ STEP 1 · 清空并重置自增 ############
 -- query_log 通过外键引用 station（RESTRICT），必须先清，否则无法清空站点。
@@ -509,6 +511,9 @@ WHERE ls.direction = 0
 ALTER TABLE line_station DROP PRIMARY KEY, DROP COLUMN id;
 ALTER TABLE line_station
     ADD COLUMN id INTEGER UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY FIRST;
+
+SET @skip_station_change_log = 0;
+SET @skip_change_log = 0;
 
 -- ############ STEP 12 · 自检 ############
 SELECT

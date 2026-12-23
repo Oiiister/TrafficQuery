@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page-fill">
     <div class="page-head">
       <div class="head-actions">
         <el-input
@@ -229,5 +229,5 @@ onMounted(load)
   padding: 6px 4px 12px;
   font-size: 13px;
 }
-.pager { display: flex; justify-content: center; padding: 18px 0 6px; }
+.pager { display: flex; justify-content: center; padding: 18px 0 6px; flex-shrink: 0; }
 </style>

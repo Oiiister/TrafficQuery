@@ -112,7 +112,7 @@ function onCommand(command) {
 </script>
 
 <style scoped>
-.admin-layout { min-height: 100%; display: flex; background: #f3f6fb; }
+.admin-layout { height: 100vh; display: flex; background: #f3f6fb; overflow: hidden; }
 .sidebar {
   width: 220px;
   flex-shrink: 0;
@@ -120,7 +120,8 @@ function onCommand(command) {
   color: #cbd5e1;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
   position: sticky;
   top: 0;
   transition: width 0.2s ease;
@@ -158,7 +159,7 @@ function onCommand(command) {
 .sidebar.collapsed .collapse-row { justify-content: center; padding: 11px 0; }
 
 .sidebar.collapsed .side-brand { justify-content: center; padding: 18px 0 14px; gap: 6px; }
-.side-menu { border-right: none; flex: 1; overflow-x: hidden; }
+.side-menu { border-right: none; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; }
 .side-menu:not(.el-menu--collapse) { width: 220px; }
 .side-user-dropdown { display: block; width: 100%; }
 .side-user {
@@ -183,7 +184,7 @@ function onCommand(command) {
 .side-user-role { font-size: 11px; color: #64748b; }
 .side-user-arrow { font-size: 12px; color: #64748b; }
 .avatar { background: linear-gradient(135deg, #1677ff, #38bdf8); color: #fff; font-weight: 700; flex-shrink: 0; }
-.admin-main { flex: 1; min-width: 0; }
+.admin-main { flex: 1; min-width: 0; min-height: 0; height: 100vh; display: flex; flex-direction: column; }
 .admin-header {
   height: 68px;
   padding: 0 26px;
@@ -195,5 +196,5 @@ function onCommand(command) {
 }
 .admin-title { font-size: 18px; font-weight: 700; }
 .admin-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.admin-content { padding: 24px 26px 40px; }
+.admin-content { padding: 20px 24px; min-height: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
 </style>

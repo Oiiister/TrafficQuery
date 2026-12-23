@@ -143,20 +143,6 @@
             />
           </g>
 
-          <!-- 线路牌 -->
-          <g class="badges">
-            <g v-for="badge in lineBadges" :key="badge.id">
-              <rect
-                :x="badge.x - badge.w / 2"
-                :y="badge.y - 10"
-                :width="badge.w"
-                :height="20"
-                rx="10"
-                :fill="badge.color"
-              />
-              <text :x="badge.x" :y="badge.y + 4" text-anchor="middle" class="badge-text">{{ badge.label }}</text>
-            </g>
-          </g>
         </g>
       </svg>
 
@@ -200,7 +186,7 @@ const props = defineProps({
 
 // 线网铺满宽度：宽度固定 1000 单位，高度按经纬度比例算，不再留大片空白
 const BASE_W = 1000
-// 边距要够宽：端点处除了站名，还要给“线路牌”留出位置，不能压住端点站
+// 边距给端点站名留出空间，避免被画布裁切
 const PAD = 84
 
 /** 经纬度 → 画布坐标（按纬度做 cos 修正；画布尺寸贴合线网外形） */
@@ -364,49 +350,16 @@ const lineShapes = computed(() => {
     .filter((l) => l.points)
 })
 
-const lineBadges = computed(() => {
-  const p = projection.value
-  if (!p) return []
-  const clampX = (v, w) => Math.max(w / 2 + 4, Math.min(p.w - w / 2 - 4, v))
-  const clampY = (v) => Math.max(16, Math.min(p.h - 16, v))
-  const badges = []
-
+const terminusIds = computed(() => {
+  const ids = new Set()
   for (const line of props.network?.lines || []) {
-    const sts = line.stations.filter((s) => s.lat != null && s.lng != null)
+    const sts = (line.stations || []).filter((s) => s.lat != null && s.lng != null)
     if (sts.length < 2) continue
-    const pairs = [
-      [sts[1], sts[0]],
-      [sts[sts.length - 2], sts[sts.length - 1]],
-    ]
-    for (let k = 0; k < 2; k++) {
-      const [inner, end] = pairs[k]
-      const x1 = p.x(inner.lng)
-      const y1 = p.y(inner.lat)
-      const x2 = p.x(end.lng)
-      const y2 = p.y(end.lat)
-      const dx = x2 - x1
-      const dy = y2 - y1
-      const len = Math.hypot(dx, dy) || 1
-      const w = 16 + (line.line_name || '').length * 12
-      // 牌子的近端要离站点至少 22px，所以中心距离 = 22 + w/2
-      const gap = 10 + w / 2
-      badges.push({
-        id: `${line.line_id}-${k}`,
-        label: line.line_name,
-        color: line.color || '#1677ff',
-        w,
-        stationId: end.station_id,
-        x: clampX(x2 + (dx / len) * gap, w),
-        y: clampY(y2 + (dy / len) * gap),
-      })
-    }
+    ids.add(sts[0].station_id)
+    ids.add(sts[sts.length - 1].station_id)
   }
-  return badges
+  return ids
 })
-
-const terminusIds = computed(
-  () => new Set(lineBadges.value.map((b) => b.stationId).filter((id) => id != null))
-)
 
 const rideSegments = computed(
   () => (props.activePlan?.segments || []).filter((s) => s.kind === 'ride')
@@ -491,12 +444,7 @@ const labels = computed(() => {
   const W = canvas.value.w
   const H = canvas.value.h
 
-  const placed = lineBadges.value.map((b) => ({
-    x1: b.x - b.w / 2,
-    y1: b.y - 10,
-    x2: b.x + b.w / 2,
-    y2: b.y + 10,
-  }))
+  const placed = []
   const dots = stationList.value.map((s) => ({ x1: s.x - 6, y1: s.y - 6, x2: s.x + 6, y2: s.y + 6 }))
   const linePts = linePoints.value
   const hit = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1
@@ -689,7 +637,6 @@ function stationOpacity(st) {
 }
 .label.strong { fill: #111827; font-weight: 700; font-size: 10.5px; }
 .label.disabled { fill: #9ca3af; font-weight: 600; }
-.badge-text { font-size: 11px; fill: #ffffff; font-weight: 700; pointer-events: none; }
 .map-empty { flex: 1; display: grid; place-items: center; }
 .map-legend {
   display: flex;

@@ -39,6 +39,8 @@ HEADER = """-- =================================================================
 -- =====================================================================
 SET NAMES utf8mb4;
 USE traffic_query;
+SET @skip_station_change_log = 1;
+SET @skip_change_log = 1;
 """
 
 RESET = """
@@ -85,6 +87,9 @@ ALTER TABLE line_station
 """
 
 FOOTER = """
+SET @skip_station_change_log = 0;
+SET @skip_change_log = 0;
+
 -- ############ STEP {n} · 自检 ############
 SELECT
     (SELECT COUNT(*) FROM line)         AS n_line,

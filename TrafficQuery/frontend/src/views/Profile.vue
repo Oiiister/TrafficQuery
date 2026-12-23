@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page-fill">
     <div class="profile-grid">
       <div class="card profile-card">
         <el-avatar :size="72" class="avatar">{{ initial }}</el-avatar>
@@ -109,12 +109,12 @@ async function savePassword() {
 </script>
 
 <style scoped>
-.profile-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
-.profile-card { padding: 30px 20px; text-align: center; }
+.profile-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.profile-card { padding: 30px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .avatar { background: linear-gradient(135deg, #1677ff, #38bdf8); color: #fff; font-size: 26px; font-weight: 800; }
 .profile-card h3 { margin: 14px 0 8px; }
 .meta { margin-top: 14px; color: var(--muted); font-size: 12px; }
-.info-card { padding: 24px; }
+.info-card { padding: 24px; min-height: 0; overflow-y: auto; }
 .card-title { font-weight: 700; margin-bottom: 18px; }
-@media (max-width: 800px) { .profile-grid { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .profile-grid { flex: none; grid-template-columns: 1fr; } }
 </style>

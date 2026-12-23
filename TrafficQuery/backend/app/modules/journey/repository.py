@@ -29,7 +29,9 @@ class Network:
 def load_network(db: Session) -> Network:
     net = Network()
 
-    for line in db.scalars(select(Line).order_by(Line.line_id)).all():
+    for line in db.scalars(
+        select(Line).where(Line.status == 1).order_by(Line.line_id)
+    ).all():
         net.line_name[line.line_id] = line.line_name
         net.line_color[line.line_id] = line.color
 
@@ -40,9 +42,13 @@ def load_network(db: Session) -> Network:
             net.disabled_stations.add(station.station_id)
 
     # 只用上行站序建图：下行是它的镜像，相邻关系相同
+    active_line_ids = set(net.line_name)
     rows = db.execute(
         select(LineStation.line_id, LineStation.station_id)
-        .where(LineStation.direction == 0)
+        .where(
+            LineStation.direction == 0,
+            LineStation.line_id.in_(active_line_ids),
+        )
         .order_by(LineStation.line_id, LineStation.seq)
     ).all()
 
@@ -60,9 +66,13 @@ def load_network(db: Session) -> Network:
         prev_line, prev_station = line_id, station_id
 
     for tr in db.scalars(select(Transfer)).all():
-        net.walk_transfer.setdefault(tr.from_station_id, []).append(
-            (tr.to_station_id, tr.walk_minutes)
-        )
+        # 管理端只存一条换乘关系，查询时按双向边加载，避免要求用户录入两次。
+        forward = net.walk_transfer.setdefault(tr.from_station_id, [])
+        reverse = net.walk_transfer.setdefault(tr.to_station_id, [])
+        if (tr.to_station_id, tr.walk_minutes) not in forward:
+            forward.append((tr.to_station_id, tr.walk_minutes))
+        if (tr.from_station_id, tr.walk_minutes) not in reverse:
+            reverse.append((tr.from_station_id, tr.walk_minutes))
 
     return net
 
