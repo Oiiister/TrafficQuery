@@ -69,3 +69,28 @@ export function setStationStatus(stationId, status) {
 export function deleteStation(stationId) {
   return http.delete(`/admin/stations/${stationId}`)
 }
+
+/** 管理员：数据概览统计 */
+export function getAdminOverview() {
+  return http.get('/admin/stats/overview')
+}
+
+/** 管理员：用户列表 */
+export function getAdminUsers(params) {
+  return http.get('/admin/users', { params })
+}
+
+/** 管理员：启用或禁用用户 */
+export function setUserStatus(userId, status) {
+  return http.patch(`/admin/users/${userId}/status`, { status })
+}
+
+/** 管理员：重置用户密码 */
+export function resetUserPassword(userId, newPassword) {
+  return http.post(`/admin/users/${userId}/reset-password`, { new_password: newPassword })
+}
+
+/** 当前用户修改密码 */
+export function changeOwnPassword(payload) {
+  return http.post('/users/me/password', payload)
+}

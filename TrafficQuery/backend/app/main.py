@@ -10,6 +10,9 @@ from app.modules.journey.router import router as journey_router
 from app.modules.line.router import router as line_router
 from app.modules.station.admin_router import router as station_admin_router
 from app.modules.station.router import router as station_router
+from app.modules.stats.router import router as stats_router
+from app.modules.user.router import admin_router as user_admin_router
+from app.modules.user.router import router as user_router
 
 app = FastAPI(
     title="城市地铁查询系统 API",
@@ -40,3 +43,6 @@ app.include_router(station_router)
 app.include_router(station_admin_router)
 app.include_router(journey_router)
 app.include_router(favorite_router)
+app.include_router(user_router)
+app.include_router(user_admin_router)
+app.include_router(stats_router)
