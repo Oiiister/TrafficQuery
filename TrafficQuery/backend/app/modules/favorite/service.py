@@ -22,14 +22,14 @@ def _signature(segments: list[PlanSegmentIn]) -> str:
     return hashlib.md5(raw.encode("utf-8")).hexdigest()
 
 
-def _to_out(row: FavoritePlan, names: dict[int, str]) -> FavoritePlanOut:
+def _to_out(row: FavoritePlan) -> FavoritePlanOut:
     segments = [PlanSegmentIn(**item) for item in json.loads(row.plan_json or "[]")]
     return FavoritePlanOut(
         favorite_id=row.favorite_id,
         from_station_id=row.from_station_id,
         to_station_id=row.to_station_id,
-        from_station=names.get(row.from_station_id, ""),
-        to_station=names.get(row.to_station_id, ""),
+        from_station=row.from_station_name,
+        to_station=row.to_station_name,
         type=row.plan_type,
         total_stops=row.total_stops,
         minutes=row.minutes,
@@ -56,15 +56,13 @@ def list_plans(db: Session, user_id: int) -> list[FavoritePlanOut]:
             .order_by(FavoritePlan.created_at.desc(), FavoritePlan.favorite_id.desc())
         ).all()
     )
-    ids = {r.from_station_id for r in rows} | {r.to_station_id for r in rows}
-    names = _station_names(db, ids)
-    return [_to_out(r, names) for r in rows]
+    return [_to_out(r) for r in rows]
 
 
 def add_plan(db: Session, user_id: int, payload: FavoritePlanIn) -> FavoritePlanOut:
     """收藏一条方案；同一条方案重复收藏时返回已有记录（幂等）。"""
-    stations = _station_names(db, {payload.from_station_id, payload.to_station_id})
-    if payload.from_station_id not in stations or payload.to_station_id not in stations:
+    names = _station_names(db, {payload.from_station_id, payload.to_station_id})
+    if payload.from_station_id not in names or payload.to_station_id not in names:
         raise ValueError("起点或终点不存在")
 
     signature = _signature(payload.segments)
@@ -74,12 +72,14 @@ def add_plan(db: Session, user_id: int, payload: FavoritePlanIn) -> FavoritePlan
         )
     )
     if existing is not None:
-        return _to_out(existing, stations)
+        return _to_out(existing)
 
     row = FavoritePlan(
         user_id=user_id,
         from_station_id=payload.from_station_id,
         to_station_id=payload.to_station_id,
+        from_station_name=names[payload.from_station_id],
+        to_station_name=names[payload.to_station_id],
         plan_type=payload.type,
         total_stops=payload.total_stops,
         minutes=payload.minutes,
@@ -90,7 +90,7 @@ def add_plan(db: Session, user_id: int, payload: FavoritePlanIn) -> FavoritePlan
     db.add(row)
     db.commit()
     db.refresh(row)
-    return _to_out(row, stations)
+    return _to_out(row)
 
 
 def remove_plan(db: Session, user_id: int, favorite_id: int) -> bool:

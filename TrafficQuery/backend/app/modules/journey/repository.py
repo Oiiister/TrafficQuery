@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session
 
 from app.models import Line, LineStation, QueryLog, Station, Transfer
 
@@ -16,6 +16,8 @@ class Network:
     line_color: dict[int, str | None] = field(default_factory=dict)
     station_name: dict[int, str] = field(default_factory=dict)
     station_id_by_name: dict[str, int] = field(default_factory=dict)
+    # 停用站点仍保留在 ride 图中，可作为起终点或经过，但不能中途换乘
+    disabled_stations: set[int] = field(default_factory=set)
     # 站点 -> 经过它的线路列表
     station_lines: dict[int, list[int]] = field(default_factory=dict)
     # (station_id, line_id) -> 同线相邻站列表（上行顺序，正反都可达）
@@ -34,6 +36,8 @@ def load_network(db: Session) -> Network:
     for station in db.scalars(select(Station).order_by(Station.station_id)).all():
         net.station_name[station.station_id] = station.station_name
         net.station_id_by_name[station.station_name] = station.station_id
+        if station.status == 0:
+            net.disabled_stations.add(station.station_id)
 
     # 只用上行站序建图：下行是它的镜像，相邻关系相同
     rows = db.execute(
@@ -66,19 +70,17 @@ def load_network(db: Session) -> Network:
 def list_history(
     db: Session, user_id: int, limit: int = 20, offset: int = 0
 ) -> list[tuple]:
-    """某用户的查询历史（按时间倒序），返回 (query_id, 起点名, 终点名, 方案数, 时间)。"""
-    from_station = aliased(Station)
-    to_station = aliased(Station)
+    """某用户的查询历史；站名直接读取快照，不依赖当前站点表。"""
     stmt = (
         select(
             QueryLog.query_id,
-            from_station.station_name,
-            to_station.station_name,
+            QueryLog.from_station_id,
+            QueryLog.to_station_id,
+            QueryLog.from_station_name,
+            QueryLog.to_station_name,
             QueryLog.result_count,
             QueryLog.query_time,
         )
-        .join(from_station, from_station.station_id == QueryLog.from_station_id)
-        .join(to_station, to_station.station_id == QueryLog.to_station_id)
         .where(QueryLog.user_id == user_id)
         .order_by(QueryLog.query_time.desc(), QueryLog.query_id.desc())
         .limit(limit)

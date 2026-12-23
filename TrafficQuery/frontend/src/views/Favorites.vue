@@ -51,7 +51,14 @@
         </el-table-column>
         <el-table-column label="操作" width="210" align="center">
           <template #default="{ row }">
-            <el-button text type="primary" @click="again(row)">再次查询</el-button>
+            <el-button
+              v-if="canQueryAgain(row)"
+              text
+              type="primary"
+              @click="again(row)"
+            >
+              再次查询
+            </el-button>
             <el-button text type="danger" @click="remove(row)">取消收藏</el-button>
           </template>
         </el-table-column>
@@ -96,6 +103,10 @@ onMounted(load)
 
 function again(row) {
   router.push({ name: 'query', query: { from: row.from_station, to: row.to_station } })
+}
+
+function canQueryAgain(row) {
+  return row.from_station_id != null && row.to_station_id != null
 }
 
 function remove(row) {

@@ -44,3 +44,28 @@ export function removeFavoritePlan(favoriteId) {
 export function getNetwork() {
   return http.get('/lines/network')
 }
+
+/** 管理员：站点列表（包含停用站） */
+export function getAdminStations(params) {
+  return http.get('/admin/stations', { params })
+}
+
+/** 管理员：新增站点 */
+export function createStation(payload) {
+  return http.post('/admin/stations', payload)
+}
+
+/** 管理员：编辑站点（含改名） */
+export function updateStation(stationId, payload) {
+  return http.put(`/admin/stations/${stationId}`, payload)
+}
+
+/** 管理员：停用或启用站点 */
+export function setStationStatus(stationId, status) {
+  return http.patch(`/admin/stations/${stationId}/status`, { status })
+}
+
+/** 管理员：删除站点 */
+export function deleteStation(stationId) {
+  return http.delete(`/admin/stations/${stationId}`)
+}

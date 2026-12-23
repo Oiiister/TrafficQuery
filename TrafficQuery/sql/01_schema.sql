@@ -23,6 +23,7 @@ CREATE TABLE line (
 CREATE TABLE station (
 	station_id INTEGER UNSIGNED NOT NULL COMMENT '站点编号' AUTO_INCREMENT, 
 	station_name VARCHAR(50) NOT NULL COMMENT '站名', 
+	status TINYINT UNSIGNED NOT NULL COMMENT '0停用 1启用' DEFAULT 1, 
 	district VARCHAR(30) COMMENT '所在区', 
 	lat DECIMAL(9, 6) COMMENT '纬度', 
 	lng DECIMAL(9, 6) COMMENT '经度', 
@@ -47,8 +48,10 @@ CREATE TABLE user (
 CREATE TABLE favorite_plan (
 	favorite_id INTEGER UNSIGNED NOT NULL COMMENT '收藏编号' AUTO_INCREMENT, 
 	user_id INTEGER UNSIGNED NOT NULL COMMENT '用户', 
-	from_station_id INTEGER UNSIGNED NOT NULL COMMENT '起点站', 
-	to_station_id INTEGER UNSIGNED NOT NULL COMMENT '终点站', 
+	from_station_id INTEGER UNSIGNED COMMENT '起点站（站点删除后置空）', 
+	from_station_name VARCHAR(50) NOT NULL COMMENT '收藏时起点站名快照', 
+	to_station_id INTEGER UNSIGNED COMMENT '终点站（站点删除后置空）', 
+	to_station_name VARCHAR(50) NOT NULL COMMENT '收藏时终点站名快照', 
 	plan_type VARCHAR(20) NOT NULL COMMENT '方案类型：直达 / 一次换乘 / 2次换乘…', 
 	total_stops INTEGER UNSIGNED NOT NULL COMMENT '总站数' DEFAULT 0, 
 	minutes INTEGER UNSIGNED NOT NULL COMMENT '预计分钟' DEFAULT 0, 
@@ -59,8 +62,8 @@ CREATE TABLE favorite_plan (
 	PRIMARY KEY (favorite_id), 
 	CONSTRAINT uq_favplan_user_sig UNIQUE (user_id, signature), 
 	FOREIGN KEY(user_id) REFERENCES user (user_id) ON DELETE CASCADE, 
-	FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE RESTRICT, 
-	FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE RESTRICT
+	CONSTRAINT fk_favplan_from_station FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE SET NULL, 
+	CONSTRAINT fk_favplan_to_station FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE SET NULL
 )CHARSET=utf8mb4 COMMENT='用户收藏方案表' COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE line_station (
@@ -79,14 +82,16 @@ CREATE TABLE line_station (
 CREATE TABLE query_log (
 	query_id INTEGER UNSIGNED NOT NULL COMMENT '查询编号' AUTO_INCREMENT, 
 	user_id INTEGER UNSIGNED COMMENT '用户，可空（匿名查询）', 
-	from_station_id INTEGER UNSIGNED NOT NULL COMMENT '起点站', 
-	to_station_id INTEGER UNSIGNED NOT NULL COMMENT '终点站', 
+	from_station_id INTEGER UNSIGNED COMMENT '起点站（站点删除后置空）', 
+	from_station_name VARCHAR(50) NOT NULL COMMENT '查询时起点站名快照', 
+	to_station_id INTEGER UNSIGNED COMMENT '终点站（站点删除后置空）', 
+	to_station_name VARCHAR(50) NOT NULL COMMENT '查询时终点站名快照', 
 	result_count INTEGER UNSIGNED NOT NULL COMMENT '返回方案数' DEFAULT 0, 
 	query_time DATETIME NOT NULL COMMENT '查询时间' DEFAULT CURRENT_TIMESTAMP, 
 	PRIMARY KEY (query_id), 
 	FOREIGN KEY(user_id) REFERENCES user (user_id) ON DELETE SET NULL, 
-	FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE RESTRICT, 
-	FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE RESTRICT
+	CONSTRAINT fk_querylog_from_station FOREIGN KEY(from_station_id) REFERENCES station (station_id) ON DELETE SET NULL, 
+	CONSTRAINT fk_querylog_to_station FOREIGN KEY(to_station_id) REFERENCES station (station_id) ON DELETE SET NULL
 )CHARSET=utf8mb4 COMMENT='查询记录表' COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE transfer (

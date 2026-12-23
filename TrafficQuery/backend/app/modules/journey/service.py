@@ -154,6 +154,8 @@ def plan_journey(
             user_id=user_id,
             from_station_id=from_id,
             to_station_id=to_id,
+            from_station_name=net.station_name.get(from_id, ""),
+            to_station_name=net.station_name.get(to_id, ""),
             result_count=len(plans),
         )
     )
@@ -175,11 +177,13 @@ def list_history(db: Session, user_id: int, limit: int = 20, offset: int = 0) ->
     items = [
         HistoryItemOut(
             query_id=qid,
+            from_station_id=from_id,
+            to_station_id=to_id,
             from_station=from_name,
             to_station=to_name,
             result_count=count,
             query_time=when,
         )
-        for qid, from_name, to_name, count, when in rows
+        for qid, from_id, to_id, from_name, to_name, count, when in rows
     ]
     return HistoryOut(total=total, items=items)

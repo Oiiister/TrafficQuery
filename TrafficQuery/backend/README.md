@@ -114,6 +114,15 @@ python -m app.scripts.apply_schema   # 执行 sql/01_schema.sql 建库建表
 python -m app.scripts.seed           # 写入默认管理员
 ```
 
+已有数据库增加“站点管理”能力时执行一次增量迁移（可重复执行）：
+
+```bash
+cd backend
+python -m app.scripts.migrate_station_management
+```
+
+迁移会为站点增加启用/停用状态，并为查询历史和收藏增加站名快照，使站点物理删除后历史记录仍可展示。
+
 默认管理员：`admin / admin123`（BCrypt 哈希存储，role=1）。
 
 ## 认证接口

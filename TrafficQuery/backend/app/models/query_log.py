@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, text
 from sqlalchemy.dialects.mysql import INTEGER
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,17 +31,31 @@ class QueryLog(Base):
         nullable=True,
         comment="用户，可空（匿名查询）",
     )
-    from_station_id: Mapped[int] = mapped_column(
+    from_station_id: Mapped[int | None] = mapped_column(
         INTEGER(unsigned=True),
-        ForeignKey("station.station_id", ondelete="RESTRICT"),
-        nullable=False,
-        comment="起点站",
+        ForeignKey(
+            "station.station_id",
+            name="fk_querylog_from_station",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        comment="起点站（站点删除后置空）",
     )
-    to_station_id: Mapped[int] = mapped_column(
+    from_station_name: Mapped[str] = mapped_column(
+        String(50), nullable=False, comment="查询时起点站名快照"
+    )
+    to_station_id: Mapped[int | None] = mapped_column(
         INTEGER(unsigned=True),
-        ForeignKey("station.station_id", ondelete="RESTRICT"),
-        nullable=False,
-        comment="终点站",
+        ForeignKey(
+            "station.station_id",
+            name="fk_querylog_to_station",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        comment="终点站（站点删除后置空）",
+    )
+    to_station_name: Mapped[str] = mapped_column(
+        String(50), nullable=False, comment="查询时终点站名快照"
     )
     result_count: Mapped[int] = mapped_column(
         INTEGER(unsigned=True),
@@ -55,7 +69,7 @@ class QueryLog(Base):
     )
 
     user: Mapped["User | None"] = relationship(back_populates="query_logs")
-    from_station: Mapped["Station"] = relationship(
+    from_station: Mapped["Station | None"] = relationship(
         foreign_keys=[from_station_id]
     )
-    to_station: Mapped["Station"] = relationship(foreign_keys=[to_station_id])
+    to_station: Mapped["Station | None"] = relationship(foreign_keys=[to_station_id])

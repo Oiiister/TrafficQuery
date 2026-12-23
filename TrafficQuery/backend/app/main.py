@@ -8,6 +8,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.favorite.router import router as favorite_router
 from app.modules.journey.router import router as journey_router
 from app.modules.line.router import router as line_router
+from app.modules.station.admin_router import router as station_admin_router
 from app.modules.station.router import router as station_router
 
 app = FastAPI(
@@ -36,5 +37,6 @@ def health() -> dict:
 app.include_router(auth_router)
 app.include_router(line_router)
 app.include_router(station_router)
+app.include_router(station_admin_router)
 app.include_router(journey_router)
 app.include_router(favorite_router)

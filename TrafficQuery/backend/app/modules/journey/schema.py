@@ -73,6 +73,8 @@ class HistoryItemOut(BaseModel):
     """一条查询历史。"""
 
     query_id: int
+    from_station_id: int | None = None
+    to_station_id: int | None = None
     from_station: str
     to_station: str
     result_count: int

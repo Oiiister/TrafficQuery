@@ -81,7 +81,12 @@
       </header>
 
       <div class="user-content">
-        <router-view />
+        <!-- 只缓存线路查询页：切走再切回来时，查询条件 / 方案 / 地图缩放都还在 -->
+        <router-view v-slot="{ Component }">
+          <keep-alive include="QueryPage">
+            <component :is="Component" />
+          </keep-alive>
+        </router-view>
       </div>
     </section>
   </div>

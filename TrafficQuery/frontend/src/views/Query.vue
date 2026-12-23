@@ -39,6 +39,9 @@
       <el-button type="primary" class="search-btn" :loading="loading" :disabled="!hasStations" @click="search">
         <el-icon><Search /></el-icon> 查询路线
       </el-button>
+      <el-button class="reset-btn" @click="resetQuery">
+        <el-icon><RefreshLeft /></el-icon> 重置
+      </el-button>
     </div>
 
     <!-- ② 方案列表（左） + ③ 地铁线路图（右） -->
@@ -113,20 +116,25 @@
       </div>
 
       <div class="map-pane card">
-        <MetroMap :network="network" :active-plan="activePlan" />
+        <MetroMap ref="mapRef" :network="network" :active-plan="activePlan" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+defineOptions({ name: 'QueryPage' })
+
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import MetroMap from '../components/MetroMap.vue'
 import { addFavoritePlan, getNetwork, getStations, planJourney } from '../api/metro'
 
 const route = useRoute()
+const router = useRouter()
+const mapRef = ref(null)
 
 const stations = ref([])
 const network = ref(null)
@@ -177,6 +185,22 @@ onMounted(async () => {
     // 错误提示由 axios 拦截器统一处理
   }
 })
+
+function resetQuery() {
+  from.value = ''
+  to.value = ''
+  maxTransfers.value = 'all'
+  sortBy.value = 'minutes'
+  searched.value = false
+  plans.value = []
+  activePlan.value = null
+  planPage.value = 1
+  emptyHint.value = ''
+  resultIds.value = { from: null, to: null }
+  mapRef.value?.resetView()
+  // 把地址栏里带的查询参数也清掉
+  if (route.query.from || route.query.to) router.replace({ name: 'query' })
+}
 
 function swap() {
   const tmp = from.value
@@ -268,6 +292,7 @@ async function collect(plan) {
 .field-label { font-size: 12px; color: var(--muted); }
 .swap-btn { margin-bottom: 1px; }
 .search-btn { height: 32px; margin-left: 4px; }
+.reset-btn { height: 32px; }
 
 .query-body { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .plans-pane { padding: 16px 18px; height: 600px; overflow-y: auto; }

@@ -32,8 +32,8 @@ class FavoritePlanIn(BaseModel):
 
 class FavoritePlanOut(BaseModel):
     favorite_id: int
-    from_station_id: int
-    to_station_id: int
+    from_station_id: int | None = None
+    to_station_id: int | None = None
     from_station: str
     to_station: str
     type: str

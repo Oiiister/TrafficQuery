@@ -15,7 +15,15 @@
         <el-table-column prop="count" label="方案数" width="100" align="center" />
         <el-table-column label="操作" width="120" align="center">
           <template #default="{ row }">
-            <el-button text type="primary" @click="again(row)">再次查询</el-button>
+            <el-button
+              v-if="canQueryAgain(row)"
+              text
+              type="primary"
+              @click="again(row)"
+            >
+              再次查询
+            </el-button>
+            <el-tag v-else type="info" size="small">站点已删除</el-tag>
           </template>
         </el-table-column>
       </el-table>
@@ -68,6 +76,8 @@ async function load() {
     }
     rows.value = (data.items || []).map((item) => ({
       query_id: item.query_id,
+      from_station_id: item.from_station_id,
+      to_station_id: item.to_station_id,
       from: item.from_station,
       to: item.to_station,
       time: formatTime(item.query_time),
@@ -84,6 +94,10 @@ onMounted(load)
 
 function again(row) {
   router.push({ name: 'query', query: { from: row.from, to: row.to } })
+}
+
+function canQueryAgain(row) {
+  return row.from_station_id != null && row.to_station_id != null
 }
 </script>
 

@@ -2,8 +2,8 @@
 
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
-from sqlalchemy.dialects.mysql import DECIMAL, INTEGER
+from sqlalchemy import ForeignKey, String, UniqueConstraint, text
+from sqlalchemy.dialects.mysql import DECIMAL, INTEGER, TINYINT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -25,6 +25,13 @@ class Station(Base):
     )
     station_name: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="站名"
+    )
+    status: Mapped[int] = mapped_column(
+        TINYINT(unsigned=True),
+        nullable=False,
+        default=1,
+        server_default=text("1"),
+        comment="0停用 1启用",
     )
     district: Mapped[str | None] = mapped_column(
         String(30), nullable=True, comment="所在区"

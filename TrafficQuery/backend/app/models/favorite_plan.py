@@ -30,17 +30,31 @@ class FavoritePlan(Base):
         nullable=False,
         comment="用户",
     )
-    from_station_id: Mapped[int] = mapped_column(
+    from_station_id: Mapped[int | None] = mapped_column(
         INTEGER(unsigned=True),
-        ForeignKey("station.station_id", ondelete="RESTRICT"),
-        nullable=False,
-        comment="起点站",
+        ForeignKey(
+            "station.station_id",
+            name="fk_favplan_from_station",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        comment="起点站（站点删除后置空）",
     )
-    to_station_id: Mapped[int] = mapped_column(
+    from_station_name: Mapped[str] = mapped_column(
+        String(50), nullable=False, comment="收藏时起点站名快照"
+    )
+    to_station_id: Mapped[int | None] = mapped_column(
         INTEGER(unsigned=True),
-        ForeignKey("station.station_id", ondelete="RESTRICT"),
-        nullable=False,
-        comment="终点站",
+        ForeignKey(
+            "station.station_id",
+            name="fk_favplan_to_station",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        comment="终点站（站点删除后置空）",
+    )
+    to_station_name: Mapped[str] = mapped_column(
+        String(50), nullable=False, comment="收藏时终点站名快照"
     )
     plan_type: Mapped[str] = mapped_column(
         String(20), nullable=False, comment="方案类型：直达 / 一次换乘 / 2次换乘…"
@@ -65,5 +79,5 @@ class FavoritePlan(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="favorite_plans")
-    from_station: Mapped["Station"] = relationship(foreign_keys=[from_station_id])
-    to_station: Mapped["Station"] = relationship(foreign_keys=[to_station_id])
+    from_station: Mapped["Station | None"] = relationship(foreign_keys=[from_station_id])
+    to_station: Mapped["Station | None"] = relationship(foreign_keys=[to_station_id])

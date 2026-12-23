@@ -46,6 +46,7 @@ class Plan:
         return tuple((s.kind, s.line_id, s.from_station, s.to_station) for s in self.steps)
 
 
+#路径回溯
 def _backtrack(prev, goal_key) -> list[Step]:
     steps: list[Step] = []
     key = goal_key
@@ -55,6 +56,7 @@ def _backtrack(prev, goal_key) -> list[Step]:
             steps.append(step)
     steps.reverse()
     return steps
+
 
 
 def search(
@@ -117,6 +119,10 @@ def search(
         if last == TRANSFER or t >= max_transfers:
             continue
 
+        # 停用站允许乘车经过，也允许作为起终点，但不能作为中途换乘点
+        if station in net.disabled_stations:
+            continue
+
         # ② 同站换乘
         for other in net.station_lines.get(station, []):
             if other == line_id:
@@ -128,6 +134,8 @@ def search(
 
         # ③ 出站虚拟换乘
         for target, walk in net.walk_transfer.get(station, []):
+            if target in net.disabled_stations:
+                continue
             for other in net.station_lines.get(target, []):
                 if other == line_id:
                     continue
