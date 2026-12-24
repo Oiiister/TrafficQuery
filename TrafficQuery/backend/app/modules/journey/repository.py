@@ -54,16 +54,18 @@ def load_network(db: Session) -> Network:
 
     prev_line: int | None = None
     prev_station: int | None = None
+    #记录某站有哪些线路经过，例如station_lines[中南路]==[2,4]
     for line_id, station_id in rows:
         net.station_lines.setdefault(station_id, [])
         if line_id not in net.station_lines[station_id]:
             net.station_lines[station_id].append(line_id)
-
+    #记录（站，线）的同线相邻站，且双向连边
         net.ride.setdefault((station_id, line_id), [])
         if line_id == prev_line and prev_station is not None:
             net.ride[(prev_station, line_id)].append(station_id)
             net.ride[(station_id, line_id)].append(prev_station)
         prev_line, prev_station = line_id, station_id
+
 
     for tr in db.scalars(select(Transfer)).all():
         # 管理端只存一条换乘关系，查询时按双向边加载，避免要求用户录入两次。

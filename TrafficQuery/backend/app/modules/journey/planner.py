@@ -9,6 +9,7 @@
 “时间最短 / 站数最少 / 换乘最少”意义下的最优解。
 
 “上一步是否换乘”这一位用来禁止“换乘后不坐车又换回去”的无意义方案。
+每个状态保留少量非最优标签，以输出换乘站不同但终点状态相同的备选方案。
 """
 
 import heapq
@@ -46,17 +47,7 @@ class Plan:
         return tuple((s.kind, s.line_id, s.from_station, s.to_station) for s in self.steps)
 
 
-#路径回溯
-def _backtrack(prev, goal_key) -> list[Step]:
-    steps: list[Step] = []
-    key = goal_key
-    while key in prev:
-        key, step = prev[key]
-        if step is not None:      # 起点状态没有“上一步”
-            steps.append(step)
-    steps.reverse()
-    return steps
-
+MAX_LABELS_PER_STATE = 5
 
 
 def search(
@@ -66,7 +57,11 @@ def search(
     max_transfers: int = 2,
     limit: int = 3,
 ) -> list[Plan]:
-    """返回不超过 limit 条方案，按 (分钟, 站数, 换乘次数) 升序。"""
+    """返回不超过 limit 条方案，按 (分钟, 站数, 换乘次数) 升序。
+
+    每个 (站点, 线路, 换乘次数, 上一步状态) 最多保留若干条非最优标签，
+    以保留“终点线路相同、换乘次数相同但换乘站不同”的备选路线。
+    """
     if from_station == to_station:
         return []
 
@@ -74,34 +69,79 @@ def search(
     if not start_lines or to_station not in net.station_lines:
         return []
 
-    dist: dict[tuple, tuple[int, int, int]] = {}
-    prev: dict[tuple, tuple[tuple, Step]] = {}
+    # label_id -> (state_key, cost, prev_label_id, step)
+    labels: dict[int, tuple[tuple, tuple[int, int, int], int | None, Step | None]] = {}
+    # state_key -> 当前保留的 [(cost, label_id)]，按 cost 升序
+    state_labels: dict[tuple, list[tuple[tuple[int, int, int], int]]] = {}
+    active: dict[int, bool] = {}
     heap: list = []
+    next_label_id = 0
 
-    def push(key, cost, prev_key, step):
-        old = dist.get(key)
-        if old is not None and old <= cost:
+    def is_cycle(key, prev_label_id):
+        # 同一线路绕回同一站点视为环路（转换乘标记不同也算重复）。
+        station_line = (key[0], key[1])
+        current = prev_label_id
+        while current is not None:
+            prev_key, _, current_prev, _ = labels[current]
+            if (prev_key[0], prev_key[1]) == station_line:
+                return True
+            current = current_prev
+        return False
+
+    def push(key, cost, prev_label_id, step):
+        nonlocal next_label_id
+        if is_cycle(key, prev_label_id):
             return
-        dist[key] = cost
-        prev[key] = (prev_key, step)
-        heapq.heappush(heap, (cost[0], cost[1], cost[2], len(prev), key))
+        kept = state_labels.setdefault(key, [])
+        # 同一状态只保留代价最小的最多 MAX_LABELS_PER_STATE 条标签。
+        if len(kept) >= MAX_LABELS_PER_STATE and cost >= kept[-1][0]:
+            return
+
+        label_id = next_label_id
+        next_label_id += 1
+        labels[label_id] = (key, cost, prev_label_id, step)
+        active[label_id] = True
+        kept.append((cost, label_id))
+        kept.sort(key=lambda item: item[0])
+        while len(kept) > MAX_LABELS_PER_STATE:
+            _, removed_id = kept.pop()
+            active[removed_id] = False
+        heapq.heappush(heap, (cost[0], cost[1], cost[2], label_id))
 
     for line_id in start_lines:
         push((from_station, line_id, 0, RIDE), (0, 0, 0), None, None)
+
+    def backtrack(label_id) -> list[Step]:
+        steps: list[Step] = []
+        current = label_id
+        while current is not None:
+            _, _, prev_label_id, step = labels[current]
+            if step is not None:
+                steps.append(step)
+            current = prev_label_id
+        steps.reverse()
+        return steps
 
     plans: list[Plan] = []
     seen: set[tuple] = set()
 
     while heap:
-        minutes, stops, used, _, key = heapq.heappop(heap)
-        if dist.get(key) != (minutes, stops, used):
-            continue  # 过期条目
+        minutes, stops, used, label_id = heapq.heappop(heap)
+        if not active.get(label_id):
+            continue
+        key, cost, _, _ = labels[label_id]
+        if cost != (minutes, stops, used):
+            continue
 
         station, line_id, t, last = key
 
         if station == to_station:
-            plan = Plan(minutes=minutes, stops=stops, transfers=used,
-                        steps=_backtrack(prev, key))
+            plan = Plan(
+                minutes=minutes,
+                stops=stops,
+                transfers=used,
+                steps=backtrack(label_id),
+            )
             if plan.signature not in seen:
                 seen.add(plan.signature)
                 plans.append(plan)
@@ -112,8 +152,12 @@ def search(
         # ① 同线前进（任何时候都允许，且把“上一步”重置为乘车）
         for nxt in net.ride.get((station, line_id), []):
             step = Step("ride", station, nxt, line_id, STOP_MINUTES, stops=1)
-            push((nxt, line_id, t, RIDE),
-                 (minutes + STOP_MINUTES, stops + 1, used), key, step)
+            push(
+                (nxt, line_id, t, RIDE),
+                (minutes + STOP_MINUTES, stops + 1, used),
+                label_id,
+                step,
+            )
 
         # 刚换过乘就必须先坐车，否则会出现“下车换线再换回来”这种废方案
         if last == TRANSFER or t >= max_transfers:
@@ -129,10 +173,19 @@ def search(
             for other in net.station_lines.get(station, []):
                 if other == line_id:
                     continue
-                step = Step("transfer_same", station, station, other,
-                            SAME_STATION_TRANSFER_MINUTES)
-                push((station, other, t + 1, TRANSFER),
-                     (minutes + SAME_STATION_TRANSFER_MINUTES, stops, used + 1), key, step)
+                step = Step(
+                    "transfer_same",
+                    station,
+                    station,
+                    other,
+                    SAME_STATION_TRANSFER_MINUTES,
+                )
+                push(
+                    (station, other, t + 1, TRANSFER),
+                    (minutes + SAME_STATION_TRANSFER_MINUTES, stops, used + 1),
+                    label_id,
+                    step,
+                )
 
         # ③ 出站虚拟换乘
         for target, walk in net.walk_transfer.get(station, []):
@@ -141,9 +194,19 @@ def search(
             for other in net.station_lines.get(target, []):
                 if other == line_id:
                     continue
-                step = Step("transfer_walk", station, target, other, walk,
-                            walk_minutes=walk)
-                push((target, other, t + 1, TRANSFER),
-                     (minutes + walk, stops, used + 1), key, step)
+                step = Step(
+                    "transfer_walk",
+                    station,
+                    target,
+                    other,
+                    walk,
+                    walk_minutes=walk,
+                )
+                push(
+                    (target, other, t + 1, TRANSFER),
+                    (minutes + walk, stops, used + 1),
+                    label_id,
+                    step,
+                )
 
     return plans

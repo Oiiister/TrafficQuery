@@ -125,7 +125,7 @@
 <script setup>
 defineOptions({ name: 'QueryPage' })
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, onActivated, onMounted, ref } from 'vue'
 
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -174,9 +174,7 @@ function tagType(transfers) {
   return 'danger'
 }
 
-onMounted(async () => {
-  from.value = String(route.query.from || '')
-  to.value = String(route.query.to || '')
+async function loadMapData() {
   try {
     const [stationRes, networkRes] = await Promise.all([getStations(), getNetwork()])
     stations.value = (stationRes.data || []).map((item) => item.station_name)
@@ -184,6 +182,16 @@ onMounted(async () => {
   } catch {
     // 错误提示由 axios 拦截器统一处理
   }
+}
+
+onMounted(() => {
+  from.value = String(route.query.from || '')
+  to.value = String(route.query.to || '')
+})
+
+// QueryPage 被 keep-alive 缓存，切回线路查询时重新拉取线网，避免后台新增/修改线路后地图仍是旧数据
+onActivated(() => {
+  loadMapData()
 })
 
 function resetQuery() {
